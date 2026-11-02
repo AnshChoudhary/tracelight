@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tracelight prototype</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-view="both" data-theme="auto">
+<header class="chrome">
+  <div class="brand"><span class="dot"></span><span class="wm">Tracelight</span> <small>Prototype</small></div>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Platform" id="seg-view">
+      <button data-view="both" aria-pressed="true">Side by side</button>
+      <button data-view="ios" aria-pressed="false">iPhone</button>
+      <button data-view="android" aria-pressed="false">Android</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme" id="seg-theme">
+      <button data-theme="auto" aria-pressed="true">Auto</button>
+      <button data-theme="light" aria-pressed="false">Light</button>
+      <button data-theme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </div>
+  <div class="jump" id="jump" aria-label="Jump to screen">
+    <span>Jump to</span>
+    <button data-go="onboarding">Onboarding</button>
+    <button data-go="today">Today</button>
+    <button data-go="apps">Apps</button>
+    <button data-go="report">Report card</button>
+    <button data-go="activity">Insights</button>
+    <button data-go="log">Every lookup</button>
+    <button data-go="domain">Lookup detail</button>
+    <button data-go="security">Security</button>
+    <button data-go="updates">Updates</button>
+    <button data-go="notification">Notification</button>
+    <button data-go="digest">Weekly digest</button>
+    <button data-go="share">Share card</button>
+    <button data-go="deletion">Deletion request</button>
+  </div>
+</header>
+
+<main class="stages" id="stages">
+  <section class="col" data-col="ios">
+    <div class="stage" id="stage-ios"></div>
+    <p class="cap"><b>iPhone</b> · Liquid Glass · detects <em>apps you actually use</em> from DNS</p>
+  </section>
+  <section class="col" data-col="android">
+    <div class="stage" id="stage-android"></div>
+    <p class="cap"><b>Android</b> · Material 3 · reads the <em>exact live inventory</em></p>
+  </section>
+</main>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
