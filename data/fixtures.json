@@ -1,0 +1,329 @@
+{
+ "_note": "Generated from prototype/data.js (BRIEF.md section 7 fixtures). expected.* is the brief ground truth; the rubric must reproduce it from signals.",
+ "apps": {
+  "careem": {
+   "name": "Careem",
+   "pkg": "com.careem.acma",
+   "verdict": "Moderate risk: knows where you go, and says it uses your IDs to track you for ads.",
+   "findings": [
+    "The App Store label declares identifiers and usage data used to track you across other companies’ apps, plus device ID for third-party advertising.",
+    "2018 breach: names, emails, phone numbers and trip history of up to 14 million users accessed (Careem’s own disclosure).",
+    "Android build has 5 trackers, all analytics or crash reporting (Dynatrace, Crashlytics, Firebase Analytics, Sentry); no ad SDKs found."
+   ],
+   "knows": [
+    "Name, email, phone",
+    "Precise location and trip history",
+    "Payments and wallet activity",
+    "Device and user IDs"
+   ],
+   "trackers": "5 on Android (Exodus v26.1, Jan 2026): analytics and crash reporting only.",
+   "breaches": "Jan 2018 breach, disclosed Apr 2018: up to 14M customers and 558k captains. Careem says passwords and card numbers were not shown to be affected.",
+   "says": "None found. Exodus shows no ad SDKs, while the label declares ad tracking; that may happen server-side, so it is not a contradiction.",
+   "fixes": [
+    {
+     "t": "Turn off tracking",
+     "ios": "Settings > Privacy & Security > Tracking, turn off for Careem.",
+     "android": "Settings > Privacy > Ads, delete your advertising ID."
+    },
+    {
+     "t": "Limit location",
+     "ios": "Set location to While Using the App.",
+     "android": "Set location to Allow only while using the app."
+    },
+    {
+     "t": "Delete your account",
+     "ios": "Delete in-app. Careem says deletion takes up to 90 days and logging in cancels it.",
+     "android": "Delete in-app. Careem says deletion takes up to 90 days and logging in cancels it."
+    },
+    {
+     "t": "Ask for your data",
+     "ios": "Request a copy via Careem’s subject access request page.",
+     "android": "Request a copy via Careem’s subject access request page."
+    }
+   ],
+   "sources": [
+    "Careem 2018 security notice",
+    "Exodus report",
+    "App Store listing (privacy label)",
+    "Careem account deletion"
+   ],
+   "expected": {
+    "score": 75,
+    "grade": "B"
+   },
+   "signals": [
+    {
+     "code": "label_tracking",
+     "label": "Declared cross-app tracking",
+     "points": 10
+    },
+    {
+     "code": "sensitive_data",
+     "label": "Precise location",
+     "points": 10
+    },
+    {
+     "code": "fine_or_breach_old",
+     "label": "Breach older than 5 years",
+     "points": 5
+    }
+   ]
+  },
+  "talabat": {
+   "name": "Talabat",
+   "pkg": "com.talabat",
+   "verdict": "Elevated risk: says it uses your location and contact details to track you across other apps.",
+   "findings": [
+    "Ad-capable SDKs found in the app.",
+    "The store label declares location and contact details used to track you across other companies’ apps.",
+    "A breach at the parent group counts against the score at a reduced weight."
+   ],
+   "knows": [
+    "Precise location",
+    "Contact details",
+    "Device and user IDs"
+   ],
+   "trackers": "Ad-capable SDKs found. Full list not shown in this prototype.",
+   "breaches": "Breach at the parent group, older than 5 years.",
+   "says": "None found this round.",
+   "fixes": [
+    {
+     "t": "Turn off tracking",
+     "ios": "Settings > Privacy & Security > Tracking, turn off for Talabat.",
+     "android": "Settings > Privacy > Ads, delete your advertising ID."
+    },
+    {
+     "t": "Limit location",
+     "ios": "Set location to While Using the App.",
+     "android": "Set location to Allow only while using the app."
+    },
+    {
+     "t": "Review contacts access",
+     "ios": "Settings > Privacy & Security > Contacts, turn off for Talabat.",
+     "android": "Settings > Apps > Talabat > Permissions > Contacts, deny."
+    }
+   ],
+   "sources": [
+    "Talabat privacy policy",
+    "App Store listing (privacy label)",
+    "Exodus report"
+   ],
+   "expected": {
+    "score": 65,
+    "grade": "C"
+   },
+   "signals": [
+    {
+     "code": "ad_sdk",
+     "label": "Ad-capable SDK",
+     "points": 10
+    },
+    {
+     "code": "label_tracking",
+     "label": "Declared cross-app tracking",
+     "points": 10
+    },
+    {
+     "code": "sensitive_data",
+     "label": "Location",
+     "points": 10
+    },
+    {
+     "code": "fine_or_breach_old",
+     "label": "Parent-group breach",
+     "points": 5
+    }
+   ]
+  },
+  "whatsapp": {
+   "name": "WhatsApp",
+   "pkg": "com.whatsapp",
+   "verdict": "Elevated risk: messages are end-to-end encrypted, but it now uses coarse location and IDs for ads, and has been fined over transparency.",
+   "findings": [
+    "Message content is end-to-end encrypted.",
+    "It declares coarse location and IDs used for ads.",
+    "Contacts are uploaded to its servers, and regulators have fined it over transparency."
+   ],
+   "knows": [
+    "Phone number",
+    "Contacts (uploaded)",
+    "Coarse location",
+    "Device and ad IDs"
+   ],
+   "trackers": null,
+   "breaches": "Regulator fines in the last 5 years over transparency.",
+   "says": "None found this round.",
+   "fixes": [
+    {
+     "t": "Stop contact syncing",
+     "ios": "Settings > Privacy & Security > Contacts, turn off for WhatsApp.",
+     "android": "Settings > Apps > WhatsApp > Permissions > Contacts, deny."
+    },
+    {
+     "t": "Limit location",
+     "ios": "Set location to While Using the App, or Never.",
+     "android": "Set location to Allow only while using the app, or deny."
+    },
+    {
+     "t": "Turn off tracking",
+     "ios": "Settings > Privacy & Security > Tracking, turn off for WhatsApp.",
+     "android": "Settings > Privacy > Ads, delete your advertising ID."
+    }
+   ],
+   "sources": [
+    "WhatsApp privacy policy",
+    "Regulator decision on transparency",
+    "App Store listing (privacy label)"
+   ],
+   "expected": {
+    "score": 60,
+    "grade": "C"
+   },
+   "signals": [
+    {
+     "code": "label_tracking",
+     "label": "Ad use declared",
+     "points": 10
+    },
+    {
+     "code": "sensitive_data",
+     "label": "Contact upload",
+     "points": 15
+    },
+    {
+     "code": "fine_or_breach_recent",
+     "label": "Regulator fines in 5 years",
+     "points": 15
+    }
+   ]
+  },
+  "truecaller": {
+   "name": "Truecaller",
+   "pkg": "com.truecaller",
+   "verdict": "High risk: 30 ad and tracking SDKs, and it asks for access to your calls and texts.",
+   "findings": [
+    "30 ad and tracking SDKs found by static analysis (this does not prove each one is active).",
+    "It asks for access to your calls, texts and contacts.",
+    "The store label declares data used to track you across other apps."
+   ],
+   "knows": [
+    "Calls and texts",
+    "Contacts",
+    "Phone number",
+    "Device and ad IDs"
+   ],
+   "trackers": "30 ad and tracking SDKs found (Exodus static analysis).",
+   "breaches": "None found in our sources.",
+   "says": "None found this round.",
+   "fixes": [
+    {
+     "t": "Revoke calls and texts access",
+     "ios": "Settings > Privacy & Security > Contacts, turn off for Truecaller.",
+     "android": "Settings > Apps > Truecaller > Permissions, deny Call logs and SMS."
+    },
+    {
+     "t": "Turn off tracking",
+     "ios": "Settings > Privacy & Security > Tracking, turn off for Truecaller.",
+     "android": "Settings > Privacy > Ads, delete your advertising ID."
+    },
+    {
+     "t": "Consider removing it",
+     "ios": "If you can live without caller ID, delete the app.",
+     "android": "If you can live without caller ID, uninstall the app."
+    }
+   ],
+   "sources": [
+    "Exodus report",
+    "App Store listing (privacy label)",
+    "Truecaller privacy policy"
+   ],
+   "expected": {
+    "score": 50,
+    "grade": "D"
+   },
+   "signals": [
+    {
+     "code": "ad_sdk_many",
+     "label": "More than 10 ad SDKs",
+     "points": 25
+    },
+    {
+     "code": "label_tracking",
+     "label": "Declared cross-app tracking",
+     "points": 10
+    },
+    {
+     "code": "sensitive_data",
+     "label": "SMS, call log and contacts",
+     "points": 15
+    }
+   ]
+  },
+  "tiktok": {
+   "name": "TikTok",
+   "pkg": "com.zhiliaoapp.musically",
+   "verdict": "High risk: collects how you type and what is in your videos, and was fined €530M over data access from China.",
+   "findings": [
+    "Collects keystroke patterns, and face and voice data from videos.",
+    "Fined €530M by a regulator over data transfers to China.",
+    "Ad SDKs found in the app."
+   ],
+   "knows": [
+    "How you type",
+    "Video content (faces, voice)",
+    "Device and user IDs"
+   ],
+   "trackers": "Ad SDKs found.",
+   "breaches": "€530M regulator fine over data access from China, within the last 5 years.",
+   "says": "None found this round. TikTok’s App Store label was not checked.",
+   "fixes": [
+    {
+     "t": "Turn off tracking",
+     "ios": "Settings > Privacy & Security > Tracking, turn off for TikTok.",
+     "android": "Settings > Privacy > Ads, delete your advertising ID."
+    },
+    {
+     "t": "Limit camera and mic",
+     "ios": "Settings > Privacy & Security > Camera / Microphone, allow only when needed.",
+     "android": "Settings > Apps > TikTok > Permissions, allow only while using."
+    },
+    {
+     "t": "Delete your account",
+     "ios": "In-app: Profile > Settings and privacy > Account > Delete account.",
+     "android": "In-app: Profile > Settings and privacy > Account > Delete account."
+    }
+   ],
+   "sources": [
+    "Regulator decision (€530M)",
+    "Exodus report",
+    "TikTok privacy policy"
+   ],
+   "expected": {
+    "score": 45,
+    "grade": "D"
+   },
+   "signals": [
+    {
+     "code": "ad_sdk",
+     "label": "Ad SDKs",
+     "points": 10
+    },
+    {
+     "code": "sensitive_data",
+     "label": "Keystroke, face and voice data",
+     "points": 15
+    },
+    {
+     "code": "fine_or_breach_recent",
+     "label": "Regulator fines in 5 years",
+     "points": 15
+    },
+    {
+     "code": "inadequate_transfer",
+     "label": "Transfers to an inadequate jurisdiction",
+     "points": 15
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,19 @@
+{
+  "_note": "Alias table: map keys (service names) -> store IDs. null = not yet verified; fill from store listings before shipping. 'platform' keys are OS/cloud/conglomerate namespaces: their domains never identify an app alone.",
+  "platform": ["google", "apple", "icloud", "microsoft", "amazon", "cloudflare", "samsung", "huawei", "xiaomi", "tencent", "alibaba"],
+  "apps": {
+    "whatsapp":  {"name": "WhatsApp",  "android_package": "com.whatsapp",               "ios_bundle": "net.whatsapp.WhatsApp"},
+    "tiktok":    {"name": "TikTok",    "android_package": "com.zhiliaoapp.musically",   "ios_bundle": "com.zhiliaoapp.musically"},
+    "instagram": {"name": "Instagram", "android_package": "com.instagram.android",      "ios_bundle": "com.burbn.instagram"},
+    "facebook":  {"name": "Facebook",  "android_package": "com.facebook.katana",        "ios_bundle": "com.facebook.Facebook"},
+    "youtube":   {"name": "YouTube",   "android_package": "com.google.android.youtube", "ios_bundle": "com.google.ios.youtube"},
+    "spotify":   {"name": "Spotify",   "android_package": "com.spotify.music",          "ios_bundle": "com.spotify.client"},
+    "netflix":   {"name": "Netflix",   "android_package": "com.netflix.mediaclient",    "ios_bundle": "com.netflix.Netflix"},
+    "telegram":  {"name": "Telegram",  "android_package": "org.telegram.messenger",     "ios_bundle": "ph.telegra.Telegraph"},
+    "snapchat":  {"name": "Snapchat",  "android_package": "com.snapchat.android",       "ios_bundle": "com.toyopa.snapchat"},
+    "uber":      {"name": "Uber",      "android_package": "com.ubercab",                "ios_bundle": "com.ubercab.UberClient"},
+    "careem":    {"name": "Careem",    "android_package": "com.careem.acma",            "ios_bundle": null},
+    "talabat":   {"name": "Talabat",   "android_package": "com.talabat",                "ios_bundle": null},
+    "truecaller":{"name": "Truecaller","android_package": "com.truecaller",             "ios_bundle": null}
+  }
+}

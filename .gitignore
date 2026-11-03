@@ -1,0 +1,8 @@
+build/
+__pycache__/
+*.pyc
+harness/work/
+harness/conf/
+harness/certs/
+harness/queries.jsonl
+*.mobileconfig

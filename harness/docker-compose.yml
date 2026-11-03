@@ -1,0 +1,25 @@
+# Phase 1 TEST HARNESS ONLY. Not the product: the product filters on the device and never sends
+# traffic through our servers. This lets us record real phone lookups before the apps exist.
+#
+#   docker compose -f harness/docker-compose.yml up -d
+#   open http://<host>:3000 once to run AdGuard Home's setup wizard (enable query log, add blocklists)
+#   iPhone: tracelight profile https://<your-domain>/dns-query   (see README)
+#   Export: make export-logs
+#
+# DoH needs a hostname and a TLS certificate you control; put fullchain.pem / privkey.pem in
+# harness/certs/ and set them in AdGuard Home > Settings > Encryption. Not run in CI.
+services:
+  adguardhome:
+    image: adguard/adguardhome:latest
+    container_name: tracelight-adguard
+    restart: unless-stopped
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "3000:3000/tcp"     # setup wizard, then change to 80
+      - "443:443/tcp"       # DoH
+      - "853:853/tcp"       # DoT
+    volumes:
+      - ./work:/opt/adguardhome/work
+      - ./conf:/opt/adguardhome/conf
+      - ./certs:/opt/adguardhome/certs:ro

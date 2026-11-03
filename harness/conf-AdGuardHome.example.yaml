@@ -1,0 +1,15 @@
+# Starting point for harness/conf/AdGuardHome.yaml (copy it, then finish the wizard).
+# Keeps a long, complete query log so lookups can be matched to apps later.
+querylog:
+  enabled: true
+  file_enabled: true
+  interval: 168h
+  size_memory: 1000
+  ignored: []
+filtering:
+  filtering_enabled: true
+filters:
+  - enabled: true
+    url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt
+    name: AdGuard DNS filter
+    id: 1

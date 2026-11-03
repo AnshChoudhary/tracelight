@@ -1,0 +1,19 @@
+{
+  "_note": "Known SDK package prefixes (dex type-descriptor form). category: ads | analytics | attribution. Hand-curated, unverified; extend from Exodus-style research.",
+  "com/google/firebase/analytics": ["analytics", "Firebase Analytics"],
+  "com/google/firebase/crashlytics": ["analytics", "Crashlytics"],
+  "com/google/android/gms/ads": ["ads", "Google Mobile Ads"],
+  "com/facebook/ads": ["ads", "Facebook Audience Network"],
+  "com/facebook/appevents": ["ads", "Facebook SDK"],
+  "com/appsflyer": ["attribution", "AppsFlyer"],
+  "com/adjust/sdk": ["attribution", "Adjust"],
+  "io/branch": ["attribution", "Branch"],
+  "io/sentry": ["analytics", "Sentry"],
+  "com/applovin": ["ads", "AppLovin"],
+  "com/unity3d/ads": ["ads", "Unity Ads"],
+  "com/mixpanel": ["analytics", "Mixpanel"],
+  "com/flurry": ["analytics", "Flurry"],
+  "com/ironsource": ["ads", "ironSource"],
+  "com/vungle": ["ads", "Vungle"],
+  "com/chartboost": ["ads", "Chartboost"]
+}
