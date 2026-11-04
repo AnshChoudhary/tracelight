@@ -15,6 +15,8 @@ jobs:
       - run: swift test
         working-directory: ios
   app:
+    permissions:
+      contents: write      # only to publish screenshots to the throwaway branch ci-screenshots
     # Compile-check the app and the tunnel extension. Code signing is off, and the extension cannot run in the simulator:
     # this proves it builds, not that it works on a device. Then launch the app in the simulator in demo mode on every
     # screen and keep screenshots, so the UI can be looked at (artifact "screenshots").
@@ -57,3 +59,16 @@ jobs:
         with:
           name: screenshots
           path: shots
+      - name: Publish screenshots to the branch ci-screenshots (reviewable without downloading artifacts)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/claude/gifted-volta-ohltma'
+        run: |
+          set -euo pipefail
+          for f in shots/*.png; do sips -Z 640 "$f" >/dev/null; done
+          mkdir -p /tmp/pub && cp shots/*.png /tmp/pub/
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan ci-screenshots
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/pub/*.png .
+          git add ./*.png
+          git commit -m "Simulator screenshots for ${GITHUB_SHA}"
+          git push -f origin ci-screenshots
