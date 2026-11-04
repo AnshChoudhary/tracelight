@@ -1,0 +1,65 @@
+# Generate the Xcode project with:  cd ios && xcodegen generate
+# (the .xcodeproj is not committed). Resources are generated first:  python3 scripts/make_ios_resources.py
+name: Tracelight
+options:
+  bundleIdPrefix: app.tracelight
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+packages:
+  TracelightCore:
+    path: .
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""          # set to your team ID; Network Extensions need a paid Apple Developer account
+targets:
+  Tracelight:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes: ["*.entitlements"]
+    dependencies:
+      - package: TracelightCore
+      - target: TracelightTunnel
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.tracelight.ios
+        CODE_SIGN_ENTITLEMENTS: App/Tracelight.entitlements
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Tracelight
+        TARGETED_DEVICE_FAMILY: "1"
+  TracelightTunnel:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Tunnel
+        excludes: ["*.entitlements"]
+      - path: App/Resources/blocklist.json
+        buildPhase: resources
+    dependencies:
+      - package: TracelightCore
+    info:
+      path: Tunnel/Info.plist
+      properties:
+        CFBundleDisplayName: Tracelight Filter
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.networkextension.packet-tunnel
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PacketTunnelProvider
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.tracelight.ios.tunnel
+        CODE_SIGN_ENTITLEMENTS: Tunnel/TracelightTunnel.entitlements
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+schemes:
+  Tracelight:
+    build:
+      targets:
+        Tracelight: all
+    run:
+      config: Debug

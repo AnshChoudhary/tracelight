@@ -10,3 +10,7 @@ harness/queries.jsonl
 eval/real/*
 !eval/real/.gitkeep
 learned/
+ios/App/Resources/
+ios/*.xcodeproj
+ios/.build/
+ios/.swiftpm/
