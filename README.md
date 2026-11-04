@@ -22,6 +22,15 @@ These come from the build brief and must not be broken.
 - On iPhone we claim **"apps you actually use"**, not every installed app.
 - Open question, not decided: Apple's iTunes Search API for iOS metadata. Nothing here calls it.
 
+## iOS app
+
+`ios/` is a SwiftUI app plus a packet-tunnel extension, and a pure-Swift core pinned to the Python reference by golden tests. It needs a Mac with Xcode to run. See [`docs/IOS.md`](docs/IOS.md): the screens ported from `prototype/`, demo mode (sample data in the simulator), what is verified and what is not, and the decisions it needs (Apple Developer organization account, name, upstream resolver, blocklist).
+
+```bash
+python3 scripts/make_ios_resources.py && brew install xcodegen
+cd ios && xcodegen generate && open Tracelight.xcodeproj    # Run on an iPhone simulator: it starts in demo mode
+```
+
 ## Run it
 
 Python 3.10+ and the standard library only. No install step, no network, no API keys.

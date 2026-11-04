@@ -2,15 +2,16 @@ import SwiftUI
 
 @main
 struct TracelightApp: App {
-    @StateObject private var tunnel = TunnelController()
-    @StateObject private var engine = Engine()
+    @StateObject private var store = Store()
 
     var body: some Scene {
         WindowGroup {
-            TodayView()
-                .environmentObject(tunnel)
-                .environmentObject(engine)
-                .task { await tunnel.load() }
+            RootView()
+                .environmentObject(store)
+                .task {
+                    await store.tunnel.load()
+                    store.start()
+                }
         }
     }
 }

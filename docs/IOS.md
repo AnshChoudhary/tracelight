@@ -1,6 +1,16 @@
 # iOS app
 
-Status: a **first skeleton**. The pure-Swift core is tested against the Python reference on a macOS CI runner. The app and the tunnel extension are compile-checked in CI but **have never run on a device**, and the extension cannot run in the simulator at all.
+Status: the **prototype's screens are ported to SwiftUI** and run in a demo mode with sample data; the filter and tunnel are still a first skeleton. The pure-Swift core is tested against the Python reference on a macOS CI runner. The app and the tunnel extension are compile-checked in CI but **have never run on a device**, and the extension cannot run in the simulator at all.
+
+## The screens (ported from `prototype/`)
+
+Onboarding, Today (trace map, For you, phone grade, quick wins), Apps, report card (score breakdown, evidence, per-app tracker switches, fixes, sources), Insights (lookups chart you can drag, who your apps talk to, where it goes, why we stopped it), Every lookup, lookup detail, Security (checks, scam checker, deletion request, connected accounts, breach alerts), Updates, policy change, notifications, weekly digest story, share card, settings, how grades work.
+
+**Demo mode.** The simulator cannot run the tunnel, so the app shows the prototype's sample data there (and wherever you turn on *Settings > Use sample data*). The sample data is exported from `prototype/data.js` by `node scripts/export_prototype_data.js`, so the numbers are the prototype's own. In **real mode** the same screens are built from the on-device lookup log and the shipped map: today's counts, the trace map (grouped by who runs each tracker), detected apps, the live lookup list and the Today chart. Parts that need data we do not have are hidden or labelled, not faked: the country breakdown, 7 and 30 day ranges (the log keeps 24 hours), phone security checks (iOS exposes almost none), policy-change updates, and per-domain allow/block rules.
+
+**Review without a Mac.** CI boots a simulator, launches every screen in demo mode and uploads screenshots (artifact `screenshots`). Launch arguments: `-demo`, `-screen <name>`, `-theme light|dark`, `-still`.
+
+**Deliberate changes from the prototype:** onboarding says Tracelight adds a *VPN configuration that runs only on this iPhone*, not a "private DNS setting" (that is what our tunnel actually is, and what iOS will show); no Android; the share card uses the system share sheet instead of a separate "Save image"; the in-app notification banner is not ported (real notifications come later); Liquid Glass is approximated with system materials (the native tab bar and navigation pick it up automatically on newer SDKs).
 
 ## How it works
 
@@ -25,7 +35,7 @@ Only the fake DNS address is routed into the tunnel (`includedRoutes`), so the e
 | Map, matcher, usage weighting, rubric | Golden vectors from the Python reference: 549 lookups, 7 matcher scenarios, 5 report cards, on a macOS runner | Matches Python |
 | DNS parsing, blocking answers, IPv4/UDP framing | Unit tests on hand-built packets | Passes |
 | Per-packet filter decision, blocklist, lookup log | Unit tests | Passes |
-| App and tunnel extension | `xcodebuild` compile only (no signing) | See CI |
+| App screens and tunnel extension | `xcodebuild` compile only (no signing); simulator screenshots of each screen in demo mode | See CI |
 | Tunnel on a real device, App Store review | **Nothing** | Unknown |
 
 ## Facts that shape the design (from Apple developer forums and press, not the current Apple documentation: verify before relying on them)
@@ -54,4 +64,4 @@ open Tracelight.xcodeproj                 # set your team, then run on a real de
 `python3 scripts/make_golden.py` regenerates the golden vectors after any change to the Python matcher; `make test` fails if they are stale.
 
 ## Not built yet
-Onboarding, the Insights and Security screens from the prototype, the app-search fallback ("add an app by hand"), the weekly digest and the shareable report card, on-device self-training, map updates, and IPv6/TCP DNS.
+Real notifications, per-domain allow/block rules that reach the filter, a real Security tab (links to the right Settings pages), the app-search fallback against a real catalogue (the Add sheet uses the prototype's sample list), on-device self-training, map updates, and IPv6/TCP DNS.
