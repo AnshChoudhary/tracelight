@@ -70,6 +70,11 @@ jobs:
           shoot insights light insights-where-light "sec:Where it goes"
           shoot security light security-tools-light "sec:Tools"
           ls -la ../shots
+      - name: Build the screenshots page (README.md gallery + self-contained screens.html)
+        run: |
+          set -euo pipefail
+          for f in shots/*.png; do sips -Z 640 "$f" >/dev/null; done
+          python3 scripts/make_screens_page.py shots
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
@@ -78,12 +83,11 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/claude/gifted-volta-ohltma'
         run: |
           set -euo pipefail
-          for f in shots/*.png; do sips -Z 640 "$f" >/dev/null; done
-          mkdir -p /tmp/pub && cp shots/*.png /tmp/pub/
+          mkdir -p /tmp/pub && cp shots/* /tmp/pub/
           git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
           git checkout --orphan ci-screenshots
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          cp /tmp/pub/*.png .
-          git add ./*.png
+          cp /tmp/pub/* .
+          git add -A
           git commit -m "Simulator screenshots for ${GITHUB_SHA}"
           git push -f origin ci-screenshots
