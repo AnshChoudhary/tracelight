@@ -16,10 +16,12 @@ jobs:
         working-directory: ios
   app:
     # Compile-check the app and the tunnel extension. Code signing is off, and the extension cannot run in the simulator:
-    # this proves it builds, not that it works on a device.
+    # this proves it builds, not that it works on a device. Then launch the app in the simulator in demo mode on every
+    # screen and keep screenshots, so the UI can be looked at (artifact "screenshots").
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - run: node scripts/export_prototype_data.js --check
       - run: python3 scripts/make_ios_resources.py
       - run: brew install xcodegen
       - run: xcodegen generate
@@ -29,3 +31,29 @@ jobs:
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
         working-directory: ios
+      - name: Screenshots (simulator, demo mode)
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if 'iPhone' in x['name'] and 'Pro' in x['name']))")
+          echo "simulator $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcodebuild -project Tracelight.xcodeproj -scheme Tracelight -destination "platform=iOS Simulator,id=$UDID" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          APP=$(find build -type d -name Tracelight.app -path '*Debug-iphonesimulator*' | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p ../shots
+          shoot() {  # name, theme
+            xcrun simctl terminate "$UDID" app.tracelight.ios >/dev/null 2>&1 || true
+            xcrun simctl launch "$UDID" app.tracelight.ios -demo -still -screen "$1" -theme "$2" >/dev/null
+            sleep 4
+            xcrun simctl io "$UDID" screenshot "../shots/$1-$2.png"
+          }
+          for s in onboarding today apps report insights log security updates digest share deletion domain dest scam method policy settings notifs add accounts breach; do shoot $s light; done
+          for s in today report insights security; do shoot $s dark; done
+          ls -la ../shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots
