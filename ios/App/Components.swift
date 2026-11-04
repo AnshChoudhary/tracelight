@@ -171,9 +171,11 @@ struct FlowLayout: Layout {
 struct DomainText: View {
     let domain: String
     var size: CGFloat = 16
+    var lines = 1
     var body: some View {
         let p = Fmt.split(domain)
         (Text(p.sub).foregroundColor(T.text2) + Text(p.root).foregroundColor(T.ink))
-            .font(.system(size: size, weight: .medium)).lineLimit(1).truncationMode(.middle)
+            .font(.system(size: size, weight: .medium)).lineLimit(lines).truncationMode(.middle)
+            .fixedSize(horizontal: false, vertical: lines > 1)
     }
 }

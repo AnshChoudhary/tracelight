@@ -13,7 +13,7 @@ struct ReportView: View {
     }
 
     private func pending(_ a: AppItem) -> some View {
-        Page(title: a.name) {
+        Page(title: a.name, largeTitle: false) {
             HStack(spacing: 14) { Mono(letter: a.letter, color: a.color, size: 56); Text(a.name).font(.system(size: 20, weight: .semibold)) }
             Text("We detected this app but have not reviewed it yet, so there is no grade. We do not guess.")
                 .font(.system(size: 16)).foregroundColor(T.text2).padding(.top, 18)
@@ -21,7 +21,7 @@ struct ReportView: View {
     }
 
     private func card(_ c: ReviewCard) -> some View {
-        return Page(title: c.name) {
+        return Page(title: c.name, largeTitle: false) {
             header(c)
             scoreSection(c)
             knowsSection(c)

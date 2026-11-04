@@ -338,11 +338,10 @@ struct DomainSheet: View {
         let from = app ?? inf.app
         let times = store.timesSeenToday(domain)
         SheetScaffold(title: "Lookup") {
-            HStack(alignment: .top) {
-                DomainText(domain: domain, size: 22)
-                Spacer(minLength: 8)
+            VStack(alignment: .leading, spacing: 10) {
+                DomainText(domain: domain, size: 22, lines: 2)
                 Pill(text: blocked ? "Stopped on this iPhone" : "Allowed", icon: blocked ? "shield" : "checkmark", stop: blocked)
-            }
+            }.frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 14) {
                 row("iphone", from != nil ? "From **\(from!)**\(shared ? " (likely)" : "")" : "From **an app we couldn’t match**")
                 row("building.2", "Owned by **\(inf.co)** · \(inf.cat)")

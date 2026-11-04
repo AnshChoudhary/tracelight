@@ -91,6 +91,7 @@ struct SectionLabel: View {
             if let t = trailing { Text(t).font(.system(size: 13)).foregroundColor(T.text2) }
         }
         .padding(.top, 28).padding(.bottom, 8).padding(.horizontal, 4)
+        .id("sec:\(title)")
     }
 }
 
@@ -151,21 +152,35 @@ struct Pill: View {
 }
 
 /// Large-title page scaffold: the title scrolls with the content (like the prototype's iOS pages).
+/// Pushed pages (report cards) pass largeTitle: false and show the title in the bar, as the prototype does.
 struct Page<Content: View>: View {
+    @EnvironmentObject var store: Store
     let title: String
     var subtitle: String? = nil
+    var largeTitle = true
     @ViewBuilder let content: Content
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title).font(.system(size: 34, weight: .bold)).tracking(-0.8).padding(.horizontal, 4)
-                if let s = subtitle { Text(s).font(.system(size: 15)).foregroundColor(T.text2).padding(.horizontal, 4).padding(.top, 2) }
-                Color.clear.frame(height: 18)
-                content
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if largeTitle {
+                        Text(title).font(.system(size: 34, weight: .bold)).tracking(-0.8).padding(.horizontal, 4)
+                        if let s = subtitle { Text(s).font(.system(size: 15)).foregroundColor(T.text2).padding(.horizontal, 4).padding(.top, 2) }
+                        Color.clear.frame(height: 18)
+                    }
+                    content
+                }
+                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 40)
             }
-            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 40)
+            .onAppear {
+                // `-scroll "sec:<section title>"` jumps to a section (used for review screenshots)
+                if let target = store.launch.scroll {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { proxy.scrollTo(target, anchor: .top) }
+                }
+            }
         }
         .background(T.bg.ignoresSafeArea())
+        .navigationTitle(largeTitle ? "" : title)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

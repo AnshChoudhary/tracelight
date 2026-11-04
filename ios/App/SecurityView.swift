@@ -97,7 +97,7 @@ struct SecurityView: View {
                                 Text(t.2).font(.system(size: 13)).foregroundColor(T.text2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                             }
                         }
-                        .padding(16).frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
+                        .padding(16).frame(maxWidth: .infinity, alignment: .topLeading).frame(height: 150, alignment: .topLeading)
                         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(T.card))
                     }.buttonStyle(.plain)
                 }
@@ -119,6 +119,7 @@ struct SecurityView: View {
 // MARK: - tools
 
 struct ScamSheet: View {
+    @EnvironmentObject var store: Store
     @State private var text = ""
     @State private var result: ScamResult?
     private let example = "Emirates Post: your parcel is on hold. Pay AED 3.50 customs fee within 24 hours to release it: http://emiratespost-track.top/pay"
@@ -139,6 +140,7 @@ struct ScamSheet: View {
             }.padding(.top, 12)
             if let r = result { outcome(r).padding(.top, 14) }
         }
+        .onAppear { if store.launch.screen == "scam-result" { text = example; run() } }
     }
 
     private func run() {

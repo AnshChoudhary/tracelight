@@ -42,6 +42,7 @@ struct LaunchOptions {
     var screen: String?
     var theme: String?
     var still: Bool
+    var scroll: String?
 
     static func parse(_ args: [String] = ProcessInfo.processInfo.arguments) -> LaunchOptions {
         func value(_ flag: String) -> String? {
@@ -53,7 +54,7 @@ struct LaunchOptions {
         #else
         let simulator = false
         #endif
-        return LaunchOptions(demo: args.contains("-demo") || simulator, screen: value("-screen"), theme: value("-theme"), still: args.contains("-still"))
+        return LaunchOptions(demo: args.contains("-demo") || simulator, screen: value("-screen"), theme: value("-theme"), still: args.contains("-still"), scroll: value("-scroll"))
     }
 }
 
@@ -288,7 +289,7 @@ final class Store: ObservableObject {
         case "deletion": tab = .apps; appsPath = [.report(cards.first?.id ?? "careem")]; sheet = .deletion(cards.first?.id ?? "careem")
         case "domain": tab = .insights; sheet = .domain("app-measurement.com", "Careem", "api.careem.com 2s earlier")
         case "dest": sheet = .dest("meta")
-        case "scam": tab = .security; sheet = .scam
+        case "scam", "scam-result": tab = .security; sheet = .scam
         case "method": sheet = .method
         case "policy": sheet = .policy
         case "settings": sheet = .settings

@@ -46,14 +46,29 @@ jobs:
           APP=$(find build -type d -name Tracelight.app -path '*Debug-iphonesimulator*' | head -1)
           xcrun simctl install "$UDID" "$APP"
           mkdir -p ../shots
-          shoot() {  # name, theme
+          shoot() {  # screen, theme, output name, optional scroll target
             xcrun simctl terminate "$UDID" app.tracelight.ios >/dev/null 2>&1 || true
-            xcrun simctl launch "$UDID" app.tracelight.ios -demo -still -screen "$1" -theme "$2" >/dev/null
+            if [ -n "${4:-}" ]; then
+              xcrun simctl launch "$UDID" app.tracelight.ios -demo -still -screen "$1" -theme "$2" -scroll "$4" >/dev/null
+            else
+              xcrun simctl launch "$UDID" app.tracelight.ios -demo -still -screen "$1" -theme "$2" >/dev/null
+            fi
             sleep 4
-            xcrun simctl io "$UDID" screenshot "../shots/$1-$2.png"
+            xcrun simctl io "$UDID" screenshot "../shots/$3.png"
           }
-          for s in onboarding today apps report insights log security updates digest share deletion domain dest scam method policy settings notifs add accounts breach; do shoot $s light; done
-          for s in today report insights security; do shoot $s dark; done
+          for s in onboarding today apps report insights log security updates digest share deletion domain dest scam method policy settings notifs add accounts breach; do shoot $s light $s-light; done
+          for s in today report insights security; do shoot $s dark $s-dark; done
+          shoot scam-result light scam-result-light
+          shoot report-tiktok light report-tiktok-light
+          shoot report light report-evidence-light "sec:The evidence"
+          shoot report light report-trackers-light "sec:Trackers it contacted today"
+          shoot report light report-fix-light "sec:Fix it"
+          shoot report light report-sources-light "sec:Sources"
+          shoot today light today-phone-light "sec:Your phone"
+          shoot today light today-wins-light "sec:Quick wins"
+          shoot insights light insights-who-light "sec:Who your apps talk to"
+          shoot insights light insights-where-light "sec:Where it goes"
+          shoot security light security-tools-light "sec:Tools"
           ls -la ../shots
       - uses: actions/upload-artifact@v4
         with:
