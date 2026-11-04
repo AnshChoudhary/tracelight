@@ -9,3 +9,4 @@ harness/queries.jsonl
 *.ndjson
 eval/real/*
 !eval/real/.gitkeep
+learned/

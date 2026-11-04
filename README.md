@@ -27,7 +27,7 @@ These come from the build brief and must not be broken.
 Python 3.10+ and the standard library only. No install step, no network, no API keys.
 
 ```bash
-make test             # 57 unit tests
+make test             # 68 unit tests
 make demo             # match data/sample_queries.jsonl, build build/report.html
 make check-licenses   # licence guard
 make eval             # precision/recall -> eval/report.md
@@ -65,6 +65,19 @@ python3 -m tracelight.cli import-privacy-report AppPrivacyReport.ndjson --apply
 First result, from one phone (see `eval/ios_capture_baseline.md`): 13 of 14 mapped apps detected from their own traffic; Telegram is invisible because it connects by raw IP. Precision was only about 0.5 because browser traffic and shared SDKs trigger other apps' domains. Requiring two distinct unique domains cuts wrong detections from 15 to 6 but loses ChatGPT and Claude.
 
 How to capture well: [`docs/CAPTURE.md`](docs/CAPTURE.md). Check an export with `check-capture`, and test on a *different* capture than the one you trained on with `holdout --train a.ndjson --test b.ndjson`.
+
+### Learning unknown apps
+
+```bash
+python3 -m tracelight.cli learn day1.ndjson day2.ndjson     # register unknown apps, learn their domains
+python3 -m tracelight.cli publish-learned noon tabby        # explicitly copy chosen apps into the committed map
+```
+
+For every bundle ID not in the map, `learn` registers a *provisional* app (name guessed from the bundle ID, flagged for review) and keeps its non-web, app-initiated, non-tracker domains, minus raw IPs, generic infrastructure (cloud, CDN), anything the map already owns, and anything several apps contact. A domain is **confirmed** if its name matches the app, or if it appears in two separate captures; otherwise it is a **candidate** that waits for review and is never used for matching. Confirmed rows join the map automatically on your machine.
+
+Learned data lives in `learned/state.json`, which is **git-ignored**: it is effectively your phone's app list, so nothing reaches the committed map until you publish named apps. `holdout` now learns from the train capture too, and reports how many learned apps also appear in the test capture.
+
+Limits: DNS-only logs carry no app label, so this needs a labelled source (App Privacy Report; Android per-app attribution later). Apps that connect by raw IP, or only use shared infrastructure, yield no domains. Names such as Botim (bundle `im.thebot`, domains `botim.*`) don't match by name and wait in the candidate list for a human.
 
 ### Observed-usage weighting
 

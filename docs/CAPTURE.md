@@ -21,7 +21,7 @@ python3 -m tracelight.cli check-capture AppPrivacyReport.ndjson     # is it usef
 python3 -m tracelight.cli holdout --train day1.ndjson --test day2.ndjson   # the fair test
 ```
 
-`holdout` learns from the train capture(s) and scores on a different one. Never score a capture on a map that was built from the same capture.
+`learn` registers apps the map has never seen and learns their domains (kept local in `learned/`, git-ignored). `holdout` learns from the train capture(s) and scores on a different one. Never score a capture on a map that was built from the same capture.
 
 ## Privacy
 The export contains the sites you visited and every app on your phone. **Do not commit it** (`*.ndjson` is git-ignored). Imported data is reduced to domains and counts; other apps are never named in the repo.

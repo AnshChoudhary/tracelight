@@ -190,17 +190,21 @@ def render_privacy_section(res: dict) -> str:
 
 # ---- cross-validated weighting experiment ---------------------------------------------------
 
-def _families(db: MapDB):
-    by_bundle = {m["ios_bundle"]: k for k, m in db.apps_meta.items() if m.get("ios_bundle")}
-    fam = {k: m.get("family", k) for k, m in db.apps_meta.items()}
+def _families(db: MapDB, meta: dict | None = None):
+    meta = db.apps_meta if meta is None else meta
+    by_bundle = {m["ios_bundle"]: k for k, m in meta.items() if m.get("ios_bundle")}
+    fam = {k: m.get("family", k) for k, m in meta.items()}
     return by_bundle, fam
 
 
 def score_windows(db: MapDB, test, usage=None, crowd_k: int = 0, window: float = 60.0,
-                  min_confidence: float = 0.5) -> dict:
-    """Score the matcher on `test` records against Apple's per-app ground truth (family level)."""
+                  min_confidence: float = 0.5, truth_meta: dict | None = None) -> dict:
+    """Score the matcher on `test` records against Apple's per-app ground truth (family level).
+
+    truth_meta: app metadata that defines which bundles count as known apps. Pass the same one for every
+    variant being compared, so an app a variant has never heard of counts as a miss, not as invisible."""
     from . import privacy_report as pr
-    by_bundle, fam = _families(db)
+    by_bundle, fam = _families(db, truth_meta)
     fam_of_bundle = lambda b: fam.get(by_bundle[b], by_bundle[b]) if b in by_bundle else b
     m = Matcher(db, window, min_confidence, 1, usage, crowd_k)
     tp = fp = recall_hits = recall_total = 0
@@ -263,18 +267,25 @@ def holdout(data_dir, train, test, window: float = 60.0, min_confidence: float =
     prop = pr.propose(train, {"apps": base.apps_meta},
                       lambda h: (base.lookup(h) is not None and base.lookup(h).kind in ("unique", "shared")))
     trained = base_db(data_dir)
+    from . import learn as learn_mod
+    state = learn_mod.learn([("train", train)], base)
+    learn_mod.augment(trained, state)
     for r in prop["first_party"]:
         trained.add(r["app"], r["domain"], pr.SOURCE, "own")
     for host, owner in prop["trackers"].items():
         trained.sdk[host] = ("tracker", owner)
-    by_bundle, fam = _families(base)
+    by_bundle, fam = _families(trained)       # includes apps learned from the train capture
     usage = UsageStats.from_records(train, lambda b: fam.get(by_bundle[b], by_bundle[b]) if b in by_bundle else b)
     seen_train = {r.bundle for r in train}
     new_bundles = sorted({r.bundle for r in test if r.bundle in by_bundle and r.bundle not in seen_train})
-    return {"baseline": score_windows(base, test, None, 0, window, min_confidence),
-            "trained": score_windows(trained, test, usage, 0, window, min_confidence),
+    truth = trained.apps_meta        # same truth for both variants: an app the baseline never heard of is a miss
+    learned_in_test = sorted(k for k, a in state["apps"].items() if a["ios_bundle"] in {r.bundle for r in test})
+    return {"baseline": score_windows(base, test, None, 0, window, min_confidence, truth),
+            "trained": score_windows(trained, test, usage, 0, window, min_confidence, truth),
             "test_apps": len({r.bundle for r in test}), "train_apps": len(seen_train),
-            "mapped_apps_only_in_test": [by_bundle[b] for b in new_bundles]}
+            "mapped_apps_only_in_test": [by_bundle[b] for b in new_bundles],
+            "learned_apps": len(state["apps"]), "learned_apps_also_in_test": len(learned_in_test),
+            "learned_summary": {k: v for k, v in learn_mod.summary(state).items() if k != "by_app"}}
 
 
 def cv_privacy_report(db: MapDB, records, variants: dict, folds: int = 5, window: float = 60.0,
@@ -316,7 +327,10 @@ def cv_privacy_report(db: MapDB, records, variants: dict, folds: int = 5, window
 def render_holdout(res: dict) -> str:
     L = [f"Train: {res['train_apps']} apps. Test: {res['test_apps']} apps. "
          f"Mapped apps seen only in the test capture (the map has never seen their traffic): "
-         f"{', '.join(res['mapped_apps_only_in_test']) or 'none'}.", ""]
+         f"{', '.join(res['mapped_apps_only_in_test']) or 'none'}. "
+         f"Learned {res['learned_apps']} previously unknown apps from the train capture(s) "
+         f"({res['learned_summary']['confirmed']} confirmed domains, {res['learned_summary']['candidate']} candidates held back); "
+         f"{res['learned_apps_also_in_test']} of them also appear in the test capture, which is where learning can help.", ""]
     L.append(render_cv({"baseline (map without capture data)": res["baseline"], "trained on the train capture(s)": res["trained"]}))
     return "\n".join(L)
 

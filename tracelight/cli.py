@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import adguard, apk, evaluate, mobileconfig, privacy_report, report, synth
+from . import adguard, apk, evaluate, learn, mobileconfig, privacy_report, report, synth
 from .usage import UsageStats
 from .mapdb import MapDB
 from .matcher import Matcher
@@ -16,10 +16,16 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 
 
-def load_db(extra: list[str] | None = None) -> MapDB:
+LEARNED = ROOT / "learned" / "state.json"      # git-ignored: local, private
+
+
+def load_db(extra: list[str] | None = None, use_learned: bool = True) -> MapDB:
     csvs = [DATA / "v0_map.csv", DATA / "seed_extra.csv", DATA / "device_capture_ios.csv", *map(Path, extra or [])]
     csvs = [p for p in csvs if p.exists()]   # device_capture_ios.csv only exists after an import
-    return MapDB.load(csvs, DATA / "apps.json", DATA / "shared_sdk_domains.csv")
+    db = MapDB.load(csvs, DATA / "apps.json", DATA / "shared_sdk_domains.csv")
+    if use_learned and LEARNED.exists():
+        learn.augment(db, learn.load_state(LEARNED))
+    return db
 
 
 def cmd_match(a) -> int:
@@ -44,7 +50,7 @@ def cmd_match(a) -> int:
 
 
 def cmd_eval(a) -> int:
-    db = load_db()
+    db = load_db(use_learned=False)      # reproducible: never depends on a machine's local learned data
     m = Matcher(db, a.window, a.min_confidence)
     qs, sessions, info = synth.generate(db, a.sessions, a.seed)
     syn = evaluate.score_sessions(m, qs, sessions)
@@ -67,7 +73,7 @@ def cmd_eval(a) -> int:
 
 
 def cmd_synth(a) -> int:
-    db = load_db()
+    db = load_db(use_learned=False)
     qs, _, _ = synth.generate(db, a.sessions, a.seed)
     with open(a.out, "w") as f:
         for q in qs:
@@ -109,6 +115,32 @@ def cmd_import_pr(a) -> int:
     n_usage = UsageStats.from_records(records, lambda b: fam.get(b, b)).save(DATA / "usage_stats.csv", privacy_report.SOURCE)
     print(f"applied: {n_fp} first-party rows, {n_sdk} SDK hostnames, usage counts for {n_usage} domains "
           "(rows in 'review' are NOT applied)")
+    return 0
+
+
+def cmd_learn(a) -> int:
+    state_path = Path(a.dir) / "state.json"
+    db = load_db(use_learned=False)
+    caps = [(learn.capture_id(p), privacy_report.load(p)) for p in a.export]
+    before = learn.load_state(state_path)
+    n_before = len(before["apps"])
+    state = learn.learn(caps, db, before)
+    learn.save_state(state, state_path)
+    s = learn.summary(state)
+    print(f"{len(caps)} capture(s), {s['captures']} learned from in total")
+    print(f"unknown apps registered: {s['apps']} ({s['apps'] - n_before} new); confirmed domains: {s['confirmed']}; "
+          f"candidates awaiting review: {s['candidate']}")
+    if s["no_domains"]:
+        print(f"no usable domains yet (raw-IP, only shared infrastructure, or too little traffic): {', '.join(s['no_domains'])}")
+    for k, v in sorted(s["by_app"].items(), key=lambda x: -(x[1]["confirmed"] + x[1]["candidate"]))[:a.top]:
+        print(f"  {k:24} confirmed {v['confirmed']:2}  candidates {v['candidate']:2}")
+    print(f"state: {state_path} (git-ignored). Names are guesses from bundle IDs; edit them there.")
+    return 0
+
+
+def cmd_publish(a) -> int:
+    n_apps, n_rows = learn.publish(learn.load_state(Path(a.dir) / "state.json"), a.keys, DATA)
+    print(f"published {n_apps} app(s), {n_rows} confirmed row(s) into data/. This makes them part of the committed map.")
     return 0
 
 
@@ -182,6 +214,13 @@ def main(argv=None) -> int:
     s.add_argument("export", nargs="+", help="one or more exports; pass all of them each time (usage counts are recomputed)")
     s.add_argument("--out", default="build/proposed_rows.json")
     s.add_argument("--apply", action="store_true", help="write first-party rows and SDK hostnames into data/"); s.set_defaults(fn=cmd_import_pr)
+
+    s = sub.add_parser("learn", help="register unknown apps and learn their domains from a capture")
+    s.add_argument("export", nargs="+"); s.add_argument("--dir", default=str(ROOT / "learned")); s.add_argument("--top", type=int, default=15)
+    s.set_defaults(fn=cmd_learn)
+
+    s = sub.add_parser("publish-learned", help="copy named learned apps into the committed map (explicit, per app)")
+    s.add_argument("keys", nargs="+"); s.add_argument("--dir", default=str(ROOT / "learned")); s.set_defaults(fn=cmd_publish)
 
     s = sub.add_parser("holdout", help="learn from one capture, score on another (the fair test)")
     s.add_argument("--train", nargs="+", required=True); s.add_argument("--test", nargs="+", required=True)
