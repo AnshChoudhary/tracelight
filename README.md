@@ -27,7 +27,7 @@ These come from the build brief and must not be broken.
 Python 3.10+ and the standard library only. No install step, no network, no API keys.
 
 ```bash
-make test             # 68 unit tests
+make test             # 90 unit tests
 make demo             # match data/sample_queries.jsonl, build build/report.html
 make check-licenses   # licence guard
 make eval             # precision/recall -> eval/report.md
@@ -65,6 +65,10 @@ python3 -m tracelight.cli import-privacy-report AppPrivacyReport.ndjson --apply
 First result, from one phone (see `eval/ios_capture_baseline.md`): 13 of 14 mapped apps detected from their own traffic; Telegram is invisible because it connects by raw IP. Precision was only about 0.5 because browser traffic and shared SDKs trigger other apps' domains. Requiring two distinct unique domains cuts wrong detections from 15 to 6 but loses ChatGPT and Claude.
 
 How to capture well: [`docs/CAPTURE.md`](docs/CAPTURE.md). Check an export with `check-capture`, and test on a *different* capture than the one you trained on with `holdout --train a.ndjson --test b.ndjson`.
+
+### Self-learning and updates
+
+The app can learn new hostnames for apps it already knows from its own DNS, on the device, with safeguards against reinforcing its own mistakes: `selftrain`, `selftrain-confirm`, `selftrain-reject`, `selftrain-sim`. Map updates are a versioned, hash-checked `bundle`. Learning from *other users* is not built and needs a decision. See [`docs/SELF_LEARNING.md`](docs/SELF_LEARNING.md) and `eval/selftrain.md` (synthetic results).
 
 ### Learning unknown apps
 

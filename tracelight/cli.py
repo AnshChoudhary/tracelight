@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import adguard, apk, evaluate, learn, mobileconfig, privacy_report, report, synth
+from . import adguard, apk, evaluate, learn, mapbundle, mobileconfig, privacy_report, report, selftrain, selftrain_sim, synth
 from .usage import UsageStats
 from .mapdb import MapDB
 from .matcher import Matcher
@@ -17,6 +17,7 @@ DATA = ROOT / "data"
 
 
 LEARNED = ROOT / "learned" / "state.json"      # git-ignored: local, private
+SELFTRAIN = ROOT / "learned" / "selftrain.json"   # git-ignored: domains this device learned from its own DNS
 
 
 def load_db(extra: list[str] | None = None, use_learned: bool = True) -> MapDB:
@@ -25,6 +26,8 @@ def load_db(extra: list[str] | None = None, use_learned: bool = True) -> MapDB:
     db = MapDB.load(csvs, DATA / "apps.json", DATA / "shared_sdk_domains.csv")
     if use_learned and LEARNED.exists():
         learn.augment(db, learn.load_state(LEARNED))
+    if use_learned and SELFTRAIN.exists():
+        selftrain.SelfTrainer.load(db, SELFTRAIN)       # syncs the on-device overlay into the map
     return db
 
 
@@ -144,6 +147,72 @@ def cmd_publish(a) -> int:
     return 0
 
 
+def cmd_selftrain(a) -> int:
+    db = load_db(use_learned=True)
+    tr = selftrain.SelfTrainer.load(db, a.state)
+    res = tr.observe(load_queries(a.log))
+    tr.save(a.state)
+    print(f"learned overlay: {len(tr.state['learned'])} domain(s); this run promoted {len(res['promoted'])}, "
+          f"demoted {len(res['demoted'])}, expired {res['expired']} stale candidate(s)")
+    for d, app in res["promoted"]:
+        print(f"  + {d} -> {app}")
+    for d in res["demoted"]:
+        print(f"  - {d}")
+    print(f"state: {a.state} (local, git-ignored). Learned domains only corroborate an app; they never identify one alone.")
+    return 0
+
+
+def cmd_selftrain_edit(a) -> int:
+    db = load_db(use_learned=True)
+    tr = selftrain.SelfTrainer.load(db, a.state)
+    if a.cmd == "selftrain-confirm":
+        tr.confirm(a.domain, a.app)
+        print(f"confirmed: {a.domain} -> {a.app} (now a normal map row on this device)")
+    else:
+        tr.reject(a.domain)
+        print(f"rejected: {a.domain} (forgotten, never learned again)")
+    tr.save(a.state)
+    return 0
+
+
+def cmd_selftrain_sim(a) -> int:
+    db = evaluate.base_db(DATA)
+    out = ["# Self-training simulation", "",
+           "Synthetic: this tests the learning RULES (does it learn real new hostnames, and refuse shared SDKs, noise and web "
+           "browsing?), not real phones. Regenerate with `python3 -m tracelight.cli selftrain-sim`.", "",
+           f"30 apps, 60 new hostnames that truly belong to them, 3 new shared SDKs, 20 noise domains, 300 websites, "
+           f"60 sessions a day, 10% of sessions with two apps at once, 20% browsing. Seed {a.seed}.", ""]
+    for label, kw in (("Normal use", {}), ("One app takes 60% of sessions", {"heavy": 0.6}), ("One app takes 90% of sessions", {"heavy": 0.9})):
+        out += [f"## {label}", "", selftrain_sim.render(selftrain_sim.simulate(db, days=14, seed=a.seed, **kw))]
+    r = selftrain_sim.simulate(db, days=14, seed=a.seed, heavy=0.9, trainer_kw={"min_rate_in": 0.0, "max_rate_out": 1.0})
+    c = r["curve"][-1]
+    out += ["## Why the \"appears when the app is absent\" test exists", "",
+            f"With one app at 90% of sessions and that test switched off, day 14 shows **{c['wrong']} wrong promotions** "
+            f"({', '.join(f'{k} {v}' for k, v in c['wrong_by_kind'].items()) or 'none'}): a dominant app makes any domain look "
+            "associated with it. With the test on, there are none.", "",
+            "Looser settings (3 windows, 1 day, 70% share) promoted a noise domain on day 1, so the thresholds are not decoration.", ""]
+    Path(a.out).write_text("\n".join(out))
+    print("wrote", a.out)
+    return 0
+
+
+def cmd_bundle(a) -> int:
+    if a.action == "build":
+        b = mapbundle.build(DATA, a.version)
+        problems = mapbundle.verify(b)
+        if problems:
+            print("\n".join(problems)); return 1
+        mapbundle.write(b, a.out)
+        print(f"built {a.out}: version {b['version']}, {len(b['rows'])} rows, {len(b['sdk'])} SDK domains, sha256 {b['sha256'][:12]}...")
+        return 0
+    if a.action == "verify":
+        problems = mapbundle.verify(json.loads(Path(a.file).read_text()), a.installed)
+        print("\n".join(problems) if problems else "bundle ok")
+        return 1 if problems else 0
+    print(json.dumps(mapbundle.diff(json.loads(Path(a.file).read_text()), json.loads(Path(a.other).read_text())), indent=1))
+    return 0
+
+
 def cmd_holdout(a) -> int:
     train = [r for p in a.train for r in privacy_report.load(p)]
     test = [r for p in a.test for r in privacy_report.load(p)]
@@ -221,6 +290,22 @@ def main(argv=None) -> int:
 
     s = sub.add_parser("publish-learned", help="copy named learned apps into the committed map (explicit, per app)")
     s.add_argument("keys", nargs="+"); s.add_argument("--dir", default=str(ROOT / "learned")); s.set_defaults(fn=cmd_publish)
+
+    s = sub.add_parser("selftrain", help="learn new domains for known apps from an unlabelled DNS log (on-device overlay)")
+    s.add_argument("log"); s.add_argument("--state", default=str(SELFTRAIN)); s.set_defaults(fn=cmd_selftrain)
+    for name, hlp in (("selftrain-confirm", "this learned domain really belongs to the app"), ("selftrain-reject", "this learned domain is wrong")):
+        s = sub.add_parser(name, help=hlp)
+        s.add_argument("domain")
+        if name.endswith("confirm"):
+            s.add_argument("app")
+        s.add_argument("--state", default=str(SELFTRAIN)); s.set_defaults(fn=cmd_selftrain_edit)
+    s = sub.add_parser("selftrain-sim", help="simulate weeks of DNS to test the self-trainer")
+    s.add_argument("--seed", type=int, default=11); s.add_argument("--out", default=str(ROOT / "eval" / "selftrain.md")); s.set_defaults(fn=cmd_selftrain_sim)
+
+    s = sub.add_parser("bundle", help="build / verify / diff the versioned map bundle the app updates from")
+    s.add_argument("action", choices=["build", "verify", "diff"])
+    s.add_argument("--version", default="0.0.1"); s.add_argument("--out", default=str(ROOT / "build" / "map-bundle.json"))
+    s.add_argument("--file"); s.add_argument("--other"); s.add_argument("--installed"); s.set_defaults(fn=cmd_bundle)
 
     s = sub.add_parser("holdout", help="learn from one capture, score on another (the fair test)")
     s.add_argument("--train", nargs="+", required=True); s.add_argument("--test", nargs="+", required=True)

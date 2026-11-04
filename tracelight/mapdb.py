@@ -66,6 +66,7 @@ class MapDB:
         self._flagged: dict[str, set[str]] = {}      # domain -> apps for which it is a lookalike
         self.sdk: dict[str, tuple[str, str]] = {}    # domain -> (category, label)
         self.skipped = 0
+        self.learned: dict[str, str] = {}   # on-device overlay: domain -> app. Corroborates only, never identifies an app.
         self._owners: dict[str, tuple[str, ...]] | None = None
 
     # ---- loading
@@ -144,6 +145,8 @@ class MapDB:
             if cand in self.sdk:
                 cat, label = self.sdk[cand]
                 return Hit(cand, "sdk", (), 0.0, label, cat)
+            if cand in self.learned and cand not in self._listed:
+                return Hit(cand, "learned", (self.learned[cand],), 0.0)
             if cand in self._listed:
                 o = self.owners(cand)
                 if o:

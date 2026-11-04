@@ -18,6 +18,7 @@ from .querylog import Query
 
 UNIQUE_MISS = 0.2     # residual doubt after one unique-domain hit -> 0.8 confidence
 SHARED_FACTOR = 0.5   # how much a shared domain corroborates, divided by its owner count
+LEARNED_FACTOR = 0.3  # corroboration from a domain learned on this device (never identifies an app alone)
 SOFT_FACTOR = 0.25    # corroboration from a domain demoted by observed usage (several apps / web-facing)
 
 
@@ -66,6 +67,7 @@ class Matcher:
         unique: dict[str, Counter] = defaultdict(Counter)
         shared: list[tuple[str, tuple[str, ...], str]] = []
         soft: list[tuple[str, str, str, str]] = []
+        learned: list[tuple[str, str, str]] = []
         trackers: Counter = Counter()
         tracker_meta: dict[str, tuple[str, str]] = {}
         blocked: Counter = Counter()
@@ -77,6 +79,8 @@ class Matcher:
                 blocked[q.domain] += 1
             if hit.kind == "unique" and self.usage is not None and self.usage.demoted(q.domain):
                 soft.append((q.domain, hit.owners[0], hit.matched, self.usage.reason(q.domain)))
+            elif hit.kind == "learned":
+                learned.append((q.domain, hit.owners[0], hit.matched))
             elif hit.kind == "unique":
                 unique[hit.owners[0]][(q.domain, hit.matched)] += 1
             elif hit.kind == "shared":
@@ -103,6 +107,11 @@ class Matcher:
                     seen_shared.add(d)
                     doubt *= 1 - SOFT_FACTOR
                     ev.append({"domain": d, "matched": m, "kind": "soft", "why": why, "count": 1, "blocked": blocked[d]})
+            for d, owner, m in learned:
+                if owner == app and d not in seen_shared:
+                    seen_shared.add(d)
+                    doubt *= 1 - LEARNED_FACTOR
+                    ev.append({"domain": d, "matched": m, "kind": "learned", "count": 1, "blocked": blocked[d]})
             out[app] = {
                 "confidence": 1 - doubt,
                 "evidence": ev,
