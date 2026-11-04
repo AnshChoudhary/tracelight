@@ -15,3 +15,26 @@ sentry.io,analytics,Sentry,hand-curated-unverified,own
 applovin.com,ads,AppLovin,hand-curated-unverified,own
 unityads.unity3d.com,ads,Unity Ads,hand-curated-unverified,own
 mixpanel.com,analytics,Mixpanel,hand-curated-unverified,own
+ads.vungle.com,tracker,Vungle Inc,ios-app-privacy-report,own
+api.onesignal.com,tracker,OneSignal,ios-app-privacy-report,own
+api.revenuecat.com,tracker,RevenueCat,ios-app-privacy-report,own
+api2.amplitude.com,tracker,Amplitude,ios-app-privacy-report,own
+api3.siftscience.com,tracker,"Sift Science, Inc.",ios-app-privacy-report,own
+cdn-f.adsmoloco.com,tracker,Moloco Inc.,ios-app-privacy-report,own
+firebase-settings.crashlytics.com,tracker,Google LLC,ios-app-privacy-report,own
+firebaselogging-pa.googleapis.com,tracker,Google LLC,ios-app-privacy-report,own
+firebaseremoteconfig.googleapis.com,tracker,Google LLC,ios-app-privacy-report,own
+g.doubleclick.net,tracker,Google LLC,ios-app-privacy-report,own
+gateway.unityads.unity3d.com,tracker,Unity Software Inc.,ios-app-privacy-report,own
+googleads.g.doubleclick.net,tracker,Google LLC,ios-app-privacy-report,own
+iad-01.braze.com,tracker,"Braze, Inc.",ios-app-privacy-report,own
+iad-03.braze.com,tracker,"Braze, Inc.",ios-app-privacy-report,own
+impression-east.liftoff.io,tracker,"Liftoff Mobile, Inc.",ios-app-privacy-report,own
+ingest.sentry.io,tracker,"Functional Software, Inc.",ios-app-privacy-report,own
+mads.amazon-adsystem.com,tracker,"Amazon Technologies, Inc.",ios-app-privacy-report,own
+pagead2.googlesyndication.com,tracker,Google LLC,ios-app-privacy-report,own
+pubads.g.doubleclick.net,tracker,Google LLC,ios-app-privacy-report,own
+s2s.adjust.com,tracker,AppLovin Corporation,ios-app-privacy-report,own
+wv.inner-active.mobi,tracker,Digital Turbine,ios-app-privacy-report,own
+www.googletagmanager.com,tracker,Google LLC,ios-app-privacy-report,own
+www.recaptcha.net,tracker,Google LLC,ios-app-privacy-report,own

@@ -6,3 +6,6 @@ harness/conf/
 harness/certs/
 harness/queries.jsonl
 *.mobileconfig
+*.ndjson
+eval/real/*
+!eval/real/.gitkeep

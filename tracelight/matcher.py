@@ -51,8 +51,9 @@ def _windows(queries: list[Query], width: float):
 
 
 class Matcher:
-    def __init__(self, db: MapDB, window: float = 60.0, min_confidence: float = 0.5):
-        self.db, self.window, self.min_confidence = db, window, min_confidence
+    def __init__(self, db: MapDB, window: float = 60.0, min_confidence: float = 0.5, min_unique: int = 1):
+        # min_unique: distinct unique domains needed in one window. 1 = any unique hit identifies an app.
+        self.db, self.window, self.min_confidence, self.min_unique = db, window, min_confidence, min_unique
 
     def match_window(self, qs: list[Query]) -> dict[str, dict]:
         """Returns {app: {confidence, evidence, trackers}} for one window."""
@@ -77,6 +78,8 @@ class Matcher:
         out: dict[str, dict] = {}
         for app, doms in unique.items():
             n_unique = len({d for d, _ in doms})
+            if n_unique < self.min_unique:
+                continue
             doubt = UNIQUE_MISS ** n_unique
             ev = [{"domain": d, "matched": m, "kind": "unique", "count": c, "blocked": blocked[d]}
                   for (d, m), c in sorted(doms.items())]

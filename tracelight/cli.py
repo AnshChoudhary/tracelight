@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import adguard, apk, evaluate, mobileconfig, report, synth
+from . import adguard, apk, evaluate, mobileconfig, privacy_report, report, synth
 from .mapdb import MapDB
 from .matcher import Matcher
 from .querylog import load_queries
@@ -16,7 +16,8 @@ DATA = ROOT / "data"
 
 
 def load_db(extra: list[str] | None = None) -> MapDB:
-    csvs = [DATA / "v0_map.csv", DATA / "seed_extra.csv", *map(Path, extra or [])]
+    csvs = [DATA / "v0_map.csv", DATA / "seed_extra.csv", DATA / "device_capture_ios.csv", *map(Path, extra or [])]
+    csvs = [p for p in csvs if p.exists()]   # device_capture_ios.csv only exists after an import
     return MapDB.load(csvs, DATA / "apps.json", DATA / "shared_sdk_domains.csv")
 
 
@@ -45,7 +46,11 @@ def cmd_eval(a) -> int:
     qs, sessions, info = synth.generate(db, a.sessions, a.seed)
     syn = evaluate.score_sessions(m, qs, sessions)
     real = evaluate.score_real(m, db, Path(a.real))
-    md = evaluate.render_markdown(syn, info, real, {"window": a.window, "min_confidence": a.min_confidence})
+    ios = ""
+    if a.ios_report:
+        ios = evaluate.render_privacy_section(evaluate.score_privacy_report(
+            db, privacy_report.load(a.ios_report), a.window, a.min_confidence))
+    md = evaluate.render_markdown(syn, info, real, {"window": a.window, "min_confidence": a.min_confidence}, ios)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(md)
     print(f"synthetic: precision={syn['precision']:.3f} recall={syn['recall']:.3f}  "
@@ -84,6 +89,22 @@ def cmd_profile(a) -> int:
     return 0
 
 
+def cmd_import_pr(a) -> int:
+    meta = json.loads((DATA / "apps.json").read_text())
+    db = load_db()
+    res = privacy_report.propose(privacy_report.load(a.export), meta,
+                                 lambda h: (db.lookup(h) is not None and db.lookup(h).kind in ("unique", "shared")))
+    Path(a.out).write_text(json.dumps(res, indent=1))
+    print(f"first-party rows: {len(res['first_party'])}, to review: {len(res['review'])}, tracker hostnames: {len(res['trackers'])}")
+    print("wrote", a.out)
+    if not a.apply:
+        print("proposal only; re-run with --apply to write data/device_capture_ios.csv and extend the SDK list")
+        return 0
+    n_fp, n_sdk = privacy_report.apply(res, DATA)
+    print(f"applied: {n_fp} first-party rows, {n_sdk} SDK hostnames (rows in 'review' are NOT applied)")
+    return 0
+
+
 def cmd_export(a) -> int:
     print(f"exported {adguard.export(a.src, a.out)} queries to {a.out}")
     return 0
@@ -105,6 +126,7 @@ def main(argv=None) -> int:
     s.add_argument("--window", type=float, default=60.0); s.add_argument("--min-confidence", type=float, default=0.5)
     s.add_argument("--real", default=str(ROOT / "eval" / "real")); s.add_argument("--out", default=str(ROOT / "eval" / "report.md"))
     s.add_argument("--target-precision", type=float, default=0.9)
+    s.add_argument("--ios-report", help="iOS App Privacy Report .ndjson export (kept out of git)")
     s.set_defaults(fn=cmd_eval)
 
     s = sub.add_parser("synth", help="write a synthetic query log")
@@ -117,6 +139,10 @@ def main(argv=None) -> int:
     s = sub.add_parser("profile", help="write an iPhone .mobileconfig for a DoH URL")
     s.add_argument("doh_url"); s.add_argument("--name", default="Tracelight test DNS")
     s.add_argument("--out", default="tracelight-dns.mobileconfig"); s.set_defaults(fn=cmd_profile)
+
+    s = sub.add_parser("import-privacy-report", help="propose map rows from an iOS App Privacy Report export")
+    s.add_argument("export"); s.add_argument("--out", default="build/proposed_rows.json")
+    s.add_argument("--apply", action="store_true", help="write first-party rows and SDK hostnames into data/"); s.set_defaults(fn=cmd_import_pr)
 
     s = sub.add_parser("export-adguard", help="AdGuard Home querylog.json -> JSONL")
     s.add_argument("src"); s.add_argument("--out", default="queries.jsonl"); s.set_defaults(fn=cmd_export)

@@ -27,7 +27,7 @@ These come from the build brief and must not be broken.
 Python 3.10+ and the standard library only. No install step, no network, no API keys.
 
 ```bash
-make test             # 40 unit tests
+make test             # 47 unit tests
 make demo             # match data/sample_queries.jsonl, build build/report.html
 make check-licenses   # licence guard
 make eval             # precision/recall -> eval/report.md
@@ -50,6 +50,20 @@ python3 -m tracelight.cli match queries.jsonl --report build/report.html
 
 ![Report page](docs/report-page.png)
 
+## Real iPhone capture (no server needed)
+
+iOS can export its own per-app domain log: Settings > Privacy & Security > App Privacy Report (turn on, use apps, then Save). It gives Apple's ground truth of *which app contacted which domain*, so no VPS, certificate or manual labelling is needed.
+
+```bash
+python3 -m tracelight.cli eval --ios-report AppPrivacyReport.ndjson      # score the matcher against it
+python3 -m tracelight.cli import-privacy-report AppPrivacyReport.ndjson   # propose map rows (review first)
+python3 -m tracelight.cli import-privacy-report AppPrivacyReport.ndjson --apply
+```
+
+`--apply` writes only first-party rows for apps with a bundle ID in `data/apps.json` (`data/device_capture_ios.csv`) and Apple-labelled ad/analytics hostnames (`data/shared_sdk_domains.csv`). Other hostnames land in a "review" list and are never applied automatically. **Keep raw exports out of git**: they contain browsing context and your app list (`.gitignore` blocks `*.ndjson`).
+
+First result, from one phone (see `eval/ios_capture_baseline.md`): 13 of 14 mapped apps detected from their own traffic; Telegram is invisible because it connects by raw IP. Precision was only about 0.5 because browser traffic and shared SDKs trigger other apps' domains. Requiring two distinct unique domains cuts wrong detections from 15 to 6 but loses ChatGPT and Claude.
+
 ## Phase 1 harness (test only; not run in CI)
 
 1. `cp harness/conf-AdGuardHome.example.yaml harness/conf/AdGuardHome.yaml`, put a TLS cert for your DoH hostname in `harness/certs/`, then `docker compose -f harness/docker-compose.yml up -d`.
@@ -60,8 +74,8 @@ python3 -m tracelight.cli match queries.jsonl --report build/report.html
 ## Status and honesty notes
 
 - The compose file, `.mobileconfig` and AdGuard log exporter are written and unit-tested against sample input but **have not been run against a real AdGuard Home or a real phone**. The APK extractor is tested on a synthetic DEX, not a real APK.
-- Synthetic eval is generated from the same map the matcher reads, so it is an upper bound. **There are no real-log numbers yet.**
-- Keys in `v0_map.csv` are service names; `apps.json` maps a handful to store IDs. The rest, and almost all Indian and Gulf apps, are still missing (Careem/Talabat/Truecaller have one unverified domain each).
+- Synthetic eval is generated from the same map the matcher reads, so it is an upper bound. The only real numbers so far are one iPhone's capture (`eval/ios_capture_baseline.md`), one session, ~15 minutes: a sanity check, not a benchmark. Android has no real capture yet.
+- Keys in `v0_map.csv` are service names; `apps.json` maps a handful to store IDs (iOS bundle IDs for 14 apps are confirmed from the iPhone capture; Android packages are not). The rest, and almost all Indian and Gulf apps, are still missing (Careem/Talabat/Truecaller have one unverified domain each).
 - Apps with no unique domain (e.g. fortnite, hbomax, hulu in v0) can never be detected from DNS alone.
 
 ## Open questions (flagged, not decided)
