@@ -6,3 +6,11 @@ harness/conf/
 harness/certs/
 harness/queries.jsonl
 *.mobileconfig
+*.ndjson
+eval/real/*
+!eval/real/.gitkeep
+learned/
+ios/App/Resources/
+ios/*.xcodeproj
+ios/.build/
+ios/.swiftpm/

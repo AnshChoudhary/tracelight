@@ -13,18 +13,18 @@ Parameters: window 60.0s, min confidence 0.5, seed 7, 600 synthetic sessions ove
 |---|---|
 | precision | **1.000** |
 | recall | **1.000** |
-| true positives / false positives / false negatives | 499 / 0 / 0 |
+| true positives / false positives / false negatives | 512 / 0 / 0 |
 
 Per session type (decoy sessions contain only shared, platform, lookalike or unknown domains and must yield no app, so fp there is the number to watch):
 
 | session type | sessions | tp | fp | fn |
 |---|---|---|---|---|
-| decoy_lookalike | 49 | 0 | 0 | 0 |
-| decoy_platform | 52 | 0 | 0 | 0 |
-| decoy_shared | 52 | 0 | 0 | 0 |
-| decoy_unknown | 64 | 0 | 0 | 0 |
-| overlap | 116 | 232 | 0 | 0 |
-| single | 267 | 267 | 0 | 0 |
+| decoy_lookalike | 40 | 0 | 0 | 0 |
+| decoy_platform | 53 | 0 | 0 | 0 |
+| decoy_shared | 45 | 0 | 0 | 0 |
+| decoy_unknown | 70 | 0 | 0 | 0 |
+| overlap | 120 | 240 | 0 | 0 |
+| single | 272 | 272 | 0 | 0 |
 
 Per app (only apps with at least one fp or fn are listed; the rest are perfect on this set):
 
@@ -38,4 +38,6 @@ Per app (only apps with at least one fp or fn are listed; the rest are perfect o
 
 ## Real captured logs
 
-No real capture yet. To fill this slot, capture a log on a phone through the harness, then put `queries.jsonl` and `labels.json` (`{"apps": ["whatsapp", ...]}`, the map keys of apps you actually used) in `eval/real/` and re-run `make eval`. Until then there is **no evidence** on real traffic.
+A first real check from an iPhone App Privacy Report is in [`ios_capture_baseline.md`](ios_capture_baseline.md): recall 13/14 on mapped apps, but only about 0.5 precision from browser traffic and shared SDKs. Read it before trusting the synthetic numbers.
+
+No real capture yet. To fill this slot, capture a log on a phone through the harness, then put `queries.jsonl` and `labels.json` (`{"apps": ["whatsapp", ...]}`, the map keys of apps you actually used) in `eval/real/` and re-run `make eval`.

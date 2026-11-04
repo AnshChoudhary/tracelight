@@ -64,7 +64,7 @@ function head(name, sub, c){
   return '<div class="row" onclick="this.parentNode.classList.toggle(\'open\')"><div><div class="name">'+esc(name)+'</div><div class="meta">'+sub+'</div></div>'+b+'</div>';
 }
 document.getElementById('apps').innerHTML = DATA.apps.length ? DATA.apps.map(a=>{
-  const ev = a.evidence.map(e=>'<tr><td><code>'+esc(e.domain)+'</code></td><td><span class="tag">'+e.kind+'</span></td><td>'+e.count+'×'+(e.blocked?' ('+e.blocked+' blocked)':'')+'</td></tr>').join('');
+  const ev = a.evidence.map(e=>'<tr><td><code>'+esc(e.domain)+'</code></td><td><span class="tag">'+e.kind+(e.why?': '+esc(e.why):'')+'</span></td><td>'+e.count+'×'+(e.blocked?' ('+e.blocked+' blocked)':'')+'</td></tr>').join('');
   const tr = a.trackers_seen.map(e=>'<tr><td><code>'+esc(e.domain)+'</code></td><td>'+esc(e.label)+'</td><td>'+e.count+'×</td></tr>').join('');
   const pct = Math.round(a.confidence*100);
   const sub = '<span class="conf"><i style="width:'+pct+'%"></i></span> confidence '+pct+'% · '+a.windows+' window'+(a.windows>1?'s':'');

@@ -1,0 +1,31 @@
+name: ios
+on:
+  push:
+    paths: ["ios/**", "scripts/make_golden.py", "tracelight/**", "data/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", "scripts/make_golden.py", "tracelight/**", "data/**", ".github/workflows/ios.yml"]
+jobs:
+  core:
+    # The Swift core builds and is tested against the Python reference (golden vectors).
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: python3 scripts/make_golden.py --check
+      - run: swift test
+        working-directory: ios
+  app:
+    # Compile-check the app and the tunnel extension. Code signing is off, and the extension cannot run in the simulator:
+    # this proves it builds, not that it works on a device.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/make_ios_resources.py
+      - run: brew install xcodegen
+      - run: xcodegen generate
+        working-directory: ios
+      - run: >
+          xcodebuild -project Tracelight.xcodeproj -scheme Tracelight
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+        working-directory: ios
