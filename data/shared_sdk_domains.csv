@@ -1,0 +1,17 @@
+domain,category,label,source,license
+app-measurement.com,analytics,Firebase Analytics,hand-curated-unverified,own
+firebaseio.com,backend,Firebase,hand-curated-unverified,own
+firebaseinstallations.googleapis.com,analytics,Firebase,hand-curated-unverified,own
+crashlytics.com,analytics,Crashlytics,hand-curated-unverified,own
+doubleclick.net,ads,Google ads,hand-curated-unverified,own
+googleadservices.com,ads,Google ads,hand-curated-unverified,own
+googlesyndication.com,ads,Google ads,hand-curated-unverified,own
+graph.facebook.com,ads,Facebook SDK,hand-curated-unverified,own
+connect.facebook.net,ads,Facebook SDK,hand-curated-unverified,own
+appsflyer.com,attribution,AppsFlyer,hand-curated-unverified,own
+adjust.com,attribution,Adjust,hand-curated-unverified,own
+branch.io,attribution,Branch,hand-curated-unverified,own
+sentry.io,analytics,Sentry,hand-curated-unverified,own
+applovin.com,ads,AppLovin,hand-curated-unverified,own
+unityads.unity3d.com,ads,Unity Ads,hand-curated-unverified,own
+mixpanel.com,analytics,Mixpanel,hand-curated-unverified,own

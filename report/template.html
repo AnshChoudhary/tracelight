@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracelight report cards</title>
+<style>
+:root{--bg:#f4f4f6;--card:#fff;--ink:#111;--mute:#6b6b73;--line:#e3e3e8;--green:#1a7f45;--red:#c4281c}
+@media (prefers-color-scheme:dark){:root{--bg:#0c0c0e;--card:#17171a;--ink:#f2f2f4;--mute:#9a9aa3;--line:#2a2a30;--green:#4cc17d;--red:#ff6a5e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:17px;margin:32px 0 10px}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:10px 0}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;cursor:pointer}
+.name{font-weight:600}.meta{color:var(--mute);font-size:13px}
+.badge{min-width:44px;text-align:center;border-radius:10px;padding:6px 10px;font-weight:700;border:1px solid var(--line)}
+.g-A,.g-B{background:transparent}.g-C{background:var(--line)}.g-D,.g-F{background:var(--red);color:#fff;border-color:var(--red)}
+.pending{color:var(--mute);border-style:dashed}
+.detail{display:none;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.open .detail{display:block}
+.k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin:14px 0 4px}
+ul{margin:4px 0;padding-left:20px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
+code{font:12px ui-monospace,Menlo,monospace}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--mute)}
+.conf{height:6px;border-radius:3px;background:var(--line);overflow:hidden;width:90px}.conf i{display:block;height:100%;background:var(--ink)}
+.note{color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Apps detected on this phone</h1>
+<p class="sub">From DNS lookups seen by the on-device filter. This is "apps you actually use", not a full inventory. We rate risk; we never call an app safe.</p>
+<div id="apps"></div>
+<h2>How the grade works</h2>
+<p class="note">Start at 100 and subtract. A 85+, B 70–84, C 55–69, D 40–54, F below 40. Static tracker detection does not prove a tracker is active. Play Data safety sections and full policy clauses are not checked yet.</p>
+<table id="rubric"></table>
+<h2>Sample cards (fixtures)</h2>
+<p class="note">The five research fixtures, whether or not they appear in the detected list above.</p>
+<div id="fixtures"></div>
+</main>
+<script>
+const DATA = /*__DATA__*/null;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LABEL = {ad_sdk:'Ad or ad-capable SDKs',ad_sdk_many:'More than 10 ad SDKs',label_tracking:'Store label: cross-app tracking or ads',sensitive_data:'Sensitive data (10–15)',fine_or_breach_recent:'Fine or breach, last 5 years',fine_or_breach_old:'Fine or breach, older or parent group',inadequate_transfer:'Transfer to inadequate jurisdiction',says_vs_does:'Says-vs-does contradiction'};
+function cardDetail(c){
+  const li = a => '<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+  const fixes = c.fixes.map(f=>'<li><b>'+esc(f.t)+'</b><br><span class="meta">iOS: '+esc(f.ios)+'<br>Android: '+esc(f.android)+'</span></li>').join('');
+  const ded = c.deductions.map(d=>'<tr><td>'+esc(d.label)+'</td><td>−'+d.points+'</td></tr>').join('');
+  return '<div class="k">Verdict</div><div>'+esc(c.verdict)+'</div>'+
+    '<div class="k">Key findings</div>'+li(c.findings)+
+    '<div class="k">What it knows</div>'+li(c.knows)+
+    '<div class="k">Trackers</div><div>'+esc(c.trackers ?? 'Not checked yet')+'</div>'+
+    '<div class="k">Breaches and fines</div><div>'+esc(c.breaches)+'</div>'+
+    '<div class="k">Says vs does</div><div>'+esc(c.says)+'</div>'+
+    '<div class="k">Score</div><table>'+ded+'<tr><th>Total</th><th>'+c.score+' / 100</th></tr></table>'+
+    '<div class="k">Fixes</div><ul>'+fixes+'</ul>'+
+    '<div class="k">Sources</div>'+li(c.sources);
+}
+function head(name, sub, c){
+  const b = c ? '<div class="badge g-'+c.grade+'">'+c.grade+' · '+c.score+'</div>' : '<div class="badge pending">Review not ready</div>';
+  return '<div class="row" onclick="this.parentNode.classList.toggle(\'open\')"><div><div class="name">'+esc(name)+'</div><div class="meta">'+sub+'</div></div>'+b+'</div>';
+}
+document.getElementById('apps').innerHTML = DATA.apps.length ? DATA.apps.map(a=>{
+  const ev = a.evidence.map(e=>'<tr><td><code>'+esc(e.domain)+'</code></td><td><span class="tag">'+e.kind+'</span></td><td>'+e.count+'×'+(e.blocked?' ('+e.blocked+' blocked)':'')+'</td></tr>').join('');
+  const tr = a.trackers_seen.map(e=>'<tr><td><code>'+esc(e.domain)+'</code></td><td>'+esc(e.label)+'</td><td>'+e.count+'×</td></tr>').join('');
+  const pct = Math.round(a.confidence*100);
+  const sub = '<span class="conf"><i style="width:'+pct+'%"></i></span> confidence '+pct+'% · '+a.windows+' window'+(a.windows>1?'s':'');
+  return '<div class="card">'+head(a.name, sub, a.card)+'<div class="detail">'+
+    '<div class="k">Why we think it is on your phone</div><table>'+ev+'</table>'+
+    (tr?'<div class="k">Trackers seen alongside (may belong to any app in the window)</div><table>'+tr+'</table>':'')+
+    (a.card?cardDetail(a.card):'<div class="k">Review</div><div class="note">We detected this app but have not reviewed it yet, so there is no grade. We do not guess.</div>')+
+    '<div class="k">Store IDs</div><div class="meta">Android: '+esc(a.android_package||'not mapped')+' · iOS: '+esc(a.ios_bundle||'not mapped')+'</div></div></div>';
+}).join('') : '<div class="card note">No apps detected. Shared and platform domains alone never identify an app.</div>';
+document.getElementById('rubric').innerHTML = '<tr><th>Signal</th><th>Deduction</th></tr>'+Object.entries(DATA.rubric).map(([k,v])=>'<tr><td>'+esc(LABEL[k]||k)+'</td><td>−'+(v.length>1?v[0]+' to '+v[v.length-1]:v[0])+'</td></tr>').join('');
+document.getElementById('fixtures').innerHTML = Object.values(DATA.fixtures).map(c=>'<div class="card">'+head(c.name, esc(c.pkg), c)+'<div class="detail">'+cardDetail(c)+'</div></div>').join('');
+</script>
+</body>
+</html>
