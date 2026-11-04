@@ -91,7 +91,7 @@ struct SecurityView: View {
                                 .frame(width: 34, height: 34).background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(T.soft2))
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 6) {
-                                    Text(t.1).font(.system(size: 15.5, weight: .semibold)).foregroundColor(T.ink)
+                                    Text(t.1).font(.system(size: 15.5, weight: .semibold)).foregroundColor(T.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                                     if t.4 { Text("Paid").font(.system(size: 10, weight: .bold)).padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(T.soft2)).foregroundColor(T.text2) }
                                 }
                                 Text(t.2).font(.system(size: 13)).foregroundColor(T.text2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
