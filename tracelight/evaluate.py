@@ -196,6 +196,87 @@ def _families(db: MapDB):
     return by_bundle, fam
 
 
+def score_windows(db: MapDB, test, usage=None, crowd_k: int = 0, window: float = 60.0,
+                  min_confidence: float = 0.5) -> dict:
+    """Score the matcher on `test` records against Apple's per-app ground truth (family level)."""
+    from . import privacy_report as pr
+    by_bundle, fam = _families(db)
+    fam_of_bundle = lambda b: fam.get(by_bundle[b], by_bundle[b]) if b in by_bundle else b
+    m = Matcher(db, window, min_confidence, 1, usage, crowd_k)
+    tp = fp = recall_hits = recall_total = 0
+    causes: dict[str, int] = {}
+    missed, wrong = [], []
+    qs, src = pr.to_queries(test)
+    for _c, w, res in m.windows(qs):
+        truth = {fam_of_bundle(src[id(q)].bundle) for q in w if not src[id(q)].web and src[id(q)].bundle in by_bundle}
+        for app, r in res.items():
+            if fam.get(app, app) in truth:
+                tp += 1
+                continue
+            ev = {e["domain"] for e in r["evidence"] if e["kind"] == "unique"}
+            srcs = [src[id(q)] for q in w if q.domain in ev]
+            cause = ("web page / browser" if all(x.web for x in srcs) else
+                     "another mapped app" if any(x.bundle in by_bundle for x in srcs) else "unmapped app")
+            causes[cause] = causes.get(cause, 0) + 1
+            fp += 1
+            wrong.append((app, cause, sorted(ev)[:2]))
+    for bundle, key in by_bundle.items():
+        own = [r for r in test if r.bundle == bundle and not r.web]
+        if not own:
+            continue
+        recall_total += 1
+        own_q, _ = pr.to_queries(own)
+        got = {fam.get(d.key, d.key) for d in m.match(own_q)}
+        if fam.get(key, key) in got:
+            recall_hits += 1
+        else:
+            missed.append(key)
+    return {"tp": tp, "fp": fp, "precision": tp / (tp + fp) if tp + fp else None,
+            "recall_hits": recall_hits, "recall_total": recall_total, "missed": sorted(missed),
+            "causes": causes, "wrong": wrong}
+
+
+def base_db(data_dir) -> MapDB:
+    """The shipped map WITHOUT anything imported from device captures (so a capture is never tested on itself)."""
+    import csv
+    import tempfile
+    from . import privacy_report as pr
+    d = Path(data_dir)
+    with tempfile.TemporaryDirectory() as t:
+        sdk = Path(t) / "sdk.csv"
+        rows = [r for r in csv.DictReader(open(d / "shared_sdk_domains.csv", newline="")) if r["source"] != pr.SOURCE]
+        with open(sdk, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=["domain", "category", "label", "source", "license"])
+            w.writeheader(); w.writerows(rows)
+        return MapDB.load([d / "v0_map.csv", d / "seed_extra.csv"], d / "apps.json", sdk)
+
+
+def holdout(data_dir, train, test, window: float = 60.0, min_confidence: float = 0.5) -> dict:
+    """Learn from `train` captures, score on different `test` captures.
+
+    baseline: map without any capture data.  trained: + first-party rows and SDK hostnames proposed from
+    `train` + cross-app usage counts from `train`.  Also reports apps in `test` that `train` never saw.
+    """
+    from . import privacy_report as pr
+    from .usage import UsageStats
+    base = base_db(data_dir)
+    prop = pr.propose(train, {"apps": base.apps_meta},
+                      lambda h: (base.lookup(h) is not None and base.lookup(h).kind in ("unique", "shared")))
+    trained = base_db(data_dir)
+    for r in prop["first_party"]:
+        trained.add(r["app"], r["domain"], pr.SOURCE, "own")
+    for host, owner in prop["trackers"].items():
+        trained.sdk[host] = ("tracker", owner)
+    by_bundle, fam = _families(base)
+    usage = UsageStats.from_records(train, lambda b: fam.get(by_bundle[b], by_bundle[b]) if b in by_bundle else b)
+    seen_train = {r.bundle for r in train}
+    new_bundles = sorted({r.bundle for r in test if r.bundle in by_bundle and r.bundle not in seen_train})
+    return {"baseline": score_windows(base, test, None, 0, window, min_confidence),
+            "trained": score_windows(trained, test, usage, 0, window, min_confidence),
+            "test_apps": len({r.bundle for r in test}), "train_apps": len(seen_train),
+            "mapped_apps_only_in_test": [by_bundle[b] for b in new_bundles]}
+
+
 def cv_privacy_report(db: MapDB, records, variants: dict, folds: int = 5, window: float = 60.0,
                       min_confidence: float = 0.5) -> dict:
     """Does observed-usage weighting help on traffic it has not seen?
@@ -205,7 +286,6 @@ def cv_privacy_report(db: MapDB, records, variants: dict, folds: int = 5, window
     on the held-out fold. `variants` maps a name to UsageStats kwargs (None = no weighting).
     Detections are judged at family level (WhatsApp ~ WhatsApp Business, ChatGPT ~ OpenAI).
     """
-    from . import privacy_report as pr
     from .usage import UsageStats
     by_bundle, fam = _families(db)
     fam_of_bundle = lambda b: fam.get(by_bundle[b], by_bundle[b]) if b in by_bundle else b
@@ -214,46 +294,31 @@ def cv_privacy_report(db: MapDB, records, variants: dict, folds: int = 5, window
     fold_of = {g: i % folds for i, g in enumerate(groups)}
     result = {}
     for name, kw in variants.items():
-        tp = fp = 0
-        causes: dict[str, int] = {}
-        recall_hits, recall_total, missed, wrong = 0, 0, [], []
+        agg = {"tp": 0, "fp": 0, "recall_hits": 0, "recall_total": 0, "missed": [], "causes": {}, "wrong": []}
         for f in range(folds):
             train = [r for r in records if fold_of[group(r)] != f]
             test = [r for r in records if fold_of[group(r)] == f]
             kw2 = dict(kw or {})
             crowd = kw2.pop("crowd_k", 0)
             usage = UsageStats.from_records(train, fam_of_bundle, **kw2) if kw2 else None
-            m = Matcher(db, window, min_confidence, 1, usage, crowd)
-            qs, src = pr.to_queries(test)
-            for _c, w, res in m.windows(qs):
-                truth = {fam_of_bundle(src[id(q)].bundle) for q in w
-                         if not src[id(q)].web and src[id(q)].bundle in by_bundle}
-                for app, r in res.items():
-                    if fam.get(app, app) in truth:
-                        tp += 1
-                        continue
-                    ev = {e["domain"] for e in r["evidence"] if e["kind"] == "unique"}
-                    srcs = [src[id(q)] for q in w if q.domain in ev]
-                    cause = ("web page / browser" if all(x.web for x in srcs) else
-                             "another mapped app" if any(x.bundle in by_bundle for x in srcs) else "unmapped app")
-                    causes[cause] = causes.get(cause, 0) + 1
-                    fp += 1
-                    wrong.append((app, cause, sorted(ev)[:2]))
-            for bundle, key in by_bundle.items():
-                own = [r for r in test if r.bundle == bundle and not r.web]
-                if not own:
-                    continue
-                recall_total += 1
-                own_q, _ = pr.to_queries(own)
-                got = {fam.get(d.key, d.key) for d in m.match(own_q)}
-                if fam.get(key, key) in got:
-                    recall_hits += 1
-                else:
-                    missed.append(key)
-        result[name] = {"tp": tp, "fp": fp, "precision": tp / (tp + fp) if tp + fp else None,
-                        "recall_hits": recall_hits, "recall_total": recall_total, "missed": sorted(missed),
-                        "causes": causes, "wrong": wrong}
+            r = score_windows(db, test, usage, crowd, window, min_confidence)
+            for k in ("tp", "fp", "recall_hits", "recall_total"):
+                agg[k] += r[k]
+            agg["missed"] += r["missed"]; agg["wrong"] += r["wrong"]
+            for c, n in r["causes"].items():
+                agg["causes"][c] = agg["causes"].get(c, 0) + n
+        agg["precision"] = agg["tp"] / (agg["tp"] + agg["fp"]) if agg["tp"] + agg["fp"] else None
+        agg["missed"] = sorted(agg["missed"])
+        result[name] = agg
     return result
+
+
+def render_holdout(res: dict) -> str:
+    L = [f"Train: {res['train_apps']} apps. Test: {res['test_apps']} apps. "
+         f"Mapped apps seen only in the test capture (the map has never seen their traffic): "
+         f"{', '.join(res['mapped_apps_only_in_test']) or 'none'}.", ""]
+    L.append(render_cv({"baseline (map without capture data)": res["baseline"], "trained on the train capture(s)": res["trained"]}))
+    return "\n".join(L)
 
 
 def render_cv(res: dict, info: str = "") -> str:

@@ -6,24 +6,14 @@ usage: python3 scripts/weighting_experiment.py AppPrivacyReport.ndjson [more.ndj
 The map under test EXCLUDES everything imported from captures (data/device_capture_ios.csv and the
 SDK rows with source=ios-app-privacy-report), otherwise the capture would be tested against itself.
 """
-import csv
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from tracelight import evaluate, privacy_report as pr      # noqa: E402
-from tracelight.mapdb import MapDB                          # noqa: E402
 
-D = ROOT / "data"
-with tempfile.TemporaryDirectory() as t:
-    sdk = Path(t) / "sdk.csv"
-    rows = [r for r in csv.DictReader(open(D / "shared_sdk_domains.csv", newline="")) if r["source"] != pr.SOURCE]
-    with open(sdk, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["domain", "category", "label", "source", "license"])
-        w.writeheader(); w.writerows(rows)
-    db = MapDB.load([D / "v0_map.csv", D / "seed_extra.csv"], D / "apps.json", sdk)
+db = evaluate.base_db(ROOT / "data")
 records = [r for p in sys.argv[1:] for r in pr.load(p)]
 cross = dict(min_apps=2, min_contexts=99)
 variants = {"baseline (no weighting)": None,

@@ -27,7 +27,7 @@ These come from the build brief and must not be broken.
 Python 3.10+ and the standard library only. No install step, no network, no API keys.
 
 ```bash
-make test             # 54 unit tests
+make test             # 57 unit tests
 make demo             # match data/sample_queries.jsonl, build build/report.html
 make check-licenses   # licence guard
 make eval             # precision/recall -> eval/report.md
@@ -63,6 +63,8 @@ python3 -m tracelight.cli import-privacy-report AppPrivacyReport.ndjson --apply
 `--apply` writes only first-party rows for apps with a bundle ID in `data/apps.json` (`data/device_capture_ios.csv`) and Apple-labelled ad/analytics hostnames (`data/shared_sdk_domains.csv`). Other hostnames land in a "review" list and are never applied automatically. **Keep raw exports out of git**: they contain browsing context and your app list (`.gitignore` blocks `*.ndjson`).
 
 First result, from one phone (see `eval/ios_capture_baseline.md`): 13 of 14 mapped apps detected from their own traffic; Telegram is invisible because it connects by raw IP. Precision was only about 0.5 because browser traffic and shared SDKs trigger other apps' domains. Requiring two distinct unique domains cuts wrong detections from 15 to 6 but loses ChatGPT and Claude.
+
+How to capture well: [`docs/CAPTURE.md`](docs/CAPTURE.md). Check an export with `check-capture`, and test on a *different* capture than the one you trained on with `holdout --train a.ndjson --test b.ndjson`.
 
 ### Observed-usage weighting
 

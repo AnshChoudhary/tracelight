@@ -112,6 +112,35 @@ def cmd_import_pr(a) -> int:
     return 0
 
 
+def cmd_holdout(a) -> int:
+    train = [r for p in a.train for r in privacy_report.load(p)]
+    test = [r for p in a.test for r in privacy_report.load(p)]
+    res = evaluate.holdout(DATA, train, test, a.window, a.min_confidence)
+    print("# Holdout: train on one capture, score on another\n")
+    print(evaluate.render_holdout(res))
+    return 0
+
+
+def cmd_check(a) -> int:
+    meta = json.loads((DATA / "apps.json").read_text())
+    for path in a.export:
+        r = privacy_report.summarize(privacy_report.load(path), meta)
+        print(f"{path}: {r['records']} records, {r['apps']} apps over {r['span_minutes']:.0f} min")
+        print(f"  mapped apps ({len(r['mapped_apps'])}): {', '.join(r['mapped_apps']) or 'none'}; {r['unmapped_apps']} not in the map yet")
+        print(f"  raw-IP (invisible to DNS) {r['raw_ip_share']:.0%} | browser/web {r['web_share']:.0%} | Apple-labelled trackers {r['tracker_share']:.0%}")
+        warn = []
+        if r["web_share"] > 0.3:
+            warn.append("lots of browser/web traffic: it causes false detections; use the apps, not the browser")
+        if r["span_minutes"] > 60 * 24 * 3:
+            warn.append("long capture: timing inside windows is approximate; short per-app sessions are better")
+        for k, n in r["hostnames_per_mapped_app"].items():
+            if n < 3:
+                warn.append(f"{k}: only {n} hostname(s); open it for longer or log in / browse inside it")
+        for w in warn:
+            print("  note:", w)
+    return 0
+
+
 def cmd_export(a) -> int:
     print(f"exported {adguard.export(a.src, a.out)} queries to {a.out}")
     return 0
@@ -153,6 +182,14 @@ def main(argv=None) -> int:
     s.add_argument("export", nargs="+", help="one or more exports; pass all of them each time (usage counts are recomputed)")
     s.add_argument("--out", default="build/proposed_rows.json")
     s.add_argument("--apply", action="store_true", help="write first-party rows and SDK hostnames into data/"); s.set_defaults(fn=cmd_import_pr)
+
+    s = sub.add_parser("holdout", help="learn from one capture, score on another (the fair test)")
+    s.add_argument("--train", nargs="+", required=True); s.add_argument("--test", nargs="+", required=True)
+    s.add_argument("--window", type=float, default=60.0); s.add_argument("--min-confidence", type=float, default=0.5)
+    s.set_defaults(fn=cmd_holdout)
+
+    s = sub.add_parser("check-capture", help="is this App Privacy Report export useful?")
+    s.add_argument("export", nargs="+"); s.set_defaults(fn=cmd_check)
 
     s = sub.add_parser("export-adguard", help="AdGuard Home querylog.json -> JSONL")
     s.add_argument("src"); s.add_argument("--out", default="queries.jsonl"); s.set_defaults(fn=cmd_export)

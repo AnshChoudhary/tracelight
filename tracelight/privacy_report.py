@@ -147,3 +147,21 @@ def apply(proposal: dict, data_dir: str | Path) -> tuple[int, int]:
         w = csv.DictWriter(f, fieldnames=["domain", "category", "label", "source", "license"])
         w.writeheader(); w.writerows(sdk)
     return len(proposal["first_party"]), added
+
+
+def summarize(records: list[Record], apps_meta: dict) -> dict:
+    """Quick quality check of a capture. Names only apps already in the map; others are counted, not listed."""
+    by_bundle = {m["ios_bundle"]: k for k, m in apps_meta.get("apps", {}).items() if m.get("ios_bundle")}
+    bundles = {r.bundle for r in records}
+    mapped = sorted(by_bundle[b] for b in bundles if b in by_bundle)
+    host_counts = {by_bundle[b]: len({r.domain for r in records if r.bundle == b and not r.web and not r.raw_ip})
+                   for b in bundles if b in by_bundle}
+    n = len(records) or 1
+    return {"records": len(records), "apps": len(bundles), "mapped_apps": mapped,
+            "unmapped_apps": len(bundles) - len(mapped),
+            "raw_ip_share": sum(r.raw_ip for r in records) / n,
+            "web_share": sum(r.web for r in records) / n,
+            "tracker_share": sum(r.tracker for r in records) / n,
+            "hostnames_per_mapped_app": dict(sorted(host_counts.items())),
+            "span_minutes": (max(r.last for r in records) - min(r.first for r in records)) / 60 if records else 0,
+            "browsers": sorted(b for b in bundles if b in BROWSERS)}
