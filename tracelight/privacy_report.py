@@ -76,7 +76,7 @@ def to_queries(records: list[Record], client: str = "iphone") -> tuple[list[Quer
     return qs_sorted, src
 
 
-def _registrable(host: str) -> str:
+def registrable(host: str) -> str:
     p = host.split(".")
     return ".".join(p[-3:]) if len(p) >= 3 and p[-2] in {"co", "com", "org", "net"} else ".".join(p[-2:])
 
@@ -104,7 +104,7 @@ def propose(records: list[Record], apps_meta: dict, is_app_domain=lambda host: F
         if not key or r.web or not r.app_initiated or not clean_domain(r.domain):
             continue
         hints = apps_meta["apps"][key].get("first_party_hints") or [key]
-        reg = _registrable(r.domain)
+        reg = registrable(r.domain)
         bucket = first_party if any(h in reg for h in hints) else review
         bucket.append({"app": key, "domain": reg if bucket is first_party else r.domain,
                        "source": SOURCE, "license": LICENSE})

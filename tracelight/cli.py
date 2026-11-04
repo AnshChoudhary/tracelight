@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from . import adguard, apk, evaluate, mobileconfig, privacy_report, report, synth
+from .usage import UsageStats
 from .mapdb import MapDB
 from .matcher import Matcher
 from .querylog import load_queries
@@ -23,7 +24,9 @@ def load_db(extra: list[str] | None = None) -> MapDB:
 
 def cmd_match(a) -> int:
     db = load_db(a.extra_map)
-    det = Matcher(db, a.window, a.min_confidence).match(load_queries(a.log))
+    usage_file = DATA / "usage_stats.csv"
+    usage = UsageStats.load(usage_file) if usage_file.exists() and not a.no_usage else None
+    det = Matcher(db, a.window, a.min_confidence, usage=usage, crowd_k=a.crowd_k).match(load_queries(a.log))
     out = {"apps": [d.to_dict() for d in det]}
     if a.json:
         Path(a.json).parent.mkdir(parents=True, exist_ok=True)
@@ -92,7 +95,8 @@ def cmd_profile(a) -> int:
 def cmd_import_pr(a) -> int:
     meta = json.loads((DATA / "apps.json").read_text())
     db = load_db()
-    res = privacy_report.propose(privacy_report.load(a.export), meta,
+    records = [r for path in a.export for r in privacy_report.load(path)]
+    res = privacy_report.propose(records, meta,
                                  lambda h: (db.lookup(h) is not None and db.lookup(h).kind in ("unique", "shared")))
     Path(a.out).write_text(json.dumps(res, indent=1))
     print(f"first-party rows: {len(res['first_party'])}, to review: {len(res['review'])}, tracker hostnames: {len(res['trackers'])}")
@@ -101,7 +105,10 @@ def cmd_import_pr(a) -> int:
         print("proposal only; re-run with --apply to write data/device_capture_ios.csv and extend the SDK list")
         return 0
     n_fp, n_sdk = privacy_report.apply(res, DATA)
-    print(f"applied: {n_fp} first-party rows, {n_sdk} SDK hostnames (rows in 'review' are NOT applied)")
+    fam = {m["ios_bundle"]: m.get("family", k) for k, m in meta["apps"].items() if m.get("ios_bundle")}
+    n_usage = UsageStats.from_records(records, lambda b: fam.get(b, b)).save(DATA / "usage_stats.csv", privacy_report.SOURCE)
+    print(f"applied: {n_fp} first-party rows, {n_sdk} SDK hostnames, usage counts for {n_usage} domains "
+          "(rows in 'review' are NOT applied)")
     return 0
 
 
@@ -118,6 +125,8 @@ def main(argv=None) -> int:
     s.add_argument("log"); s.add_argument("--window", type=float, default=60.0)
     s.add_argument("--min-confidence", type=float, default=0.5)
     s.add_argument("--extra-map", action="append", help="extra map CSV, e.g. apk-static output")
+    s.add_argument("--no-usage", action="store_true", help="ignore data/usage_stats.csv (observed-usage weighting)")
+    s.add_argument("--crowd-k", type=int, default=0, help="experimental browsing-signature filter; off by default")
     s.add_argument("--json"); s.add_argument("--report", help="write the static report page here")
     s.set_defaults(fn=cmd_match)
 
@@ -141,7 +150,8 @@ def main(argv=None) -> int:
     s.add_argument("--out", default="tracelight-dns.mobileconfig"); s.set_defaults(fn=cmd_profile)
 
     s = sub.add_parser("import-privacy-report", help="propose map rows from an iOS App Privacy Report export")
-    s.add_argument("export"); s.add_argument("--out", default="build/proposed_rows.json")
+    s.add_argument("export", nargs="+", help="one or more exports; pass all of them each time (usage counts are recomputed)")
+    s.add_argument("--out", default="build/proposed_rows.json")
     s.add_argument("--apply", action="store_true", help="write first-party rows and SDK hostnames into data/"); s.set_defaults(fn=cmd_import_pr)
 
     s = sub.add_parser("export-adguard", help="AdGuard Home querylog.json -> JSONL")

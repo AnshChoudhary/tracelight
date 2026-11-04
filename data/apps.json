@@ -1,5 +1,5 @@
 {
-  "_note": "Alias table: map keys (service names) -> store IDs. null = not yet verified; fill from store listings before shipping. 'platform' keys are OS/cloud/conglomerate namespaces: their domains never identify an app alone. ios_bundle values for careem, talabat, snapchat, reddit, linkedin, twitter, chatgpt, anthropic, perplexity, slack, github, telegram were confirmed from a real iPhone App Privacy Report capture (2026-11-04). Android packages are still unverified.",
+  "_note": "Alias table: map keys (service names) -> store IDs. null = not yet verified; fill from store listings before shipping. 'platform' keys are OS/cloud/conglomerate namespaces: their domains never identify an app alone. ios_bundle values for careem, talabat, snapchat, reddit, linkedin, twitter, chatgpt, anthropic, perplexity, slack, github, telegram were confirmed from a real iPhone App Privacy Report capture (2026-11-04). Android packages are still unverified. 'family' groups keys that are the same product or share one set of domains (WhatsApp / WhatsApp Business, ChatGPT / OpenAI): the matcher cannot tell them apart from DNS, so evaluation counts a detection of any family member as correct.",
   "platform": [
     "google",
     "apple",
@@ -17,7 +17,8 @@
     "whatsapp": {
       "name": "WhatsApp",
       "android_package": "com.whatsapp",
-      "ios_bundle": "net.whatsapp.WhatsApp"
+      "ios_bundle": "net.whatsapp.WhatsApp",
+      "family": "whatsapp"
     },
     "tiktok": {
       "name": "TikTok",
@@ -103,7 +104,8 @@
     "chatgpt": {
       "name": "ChatGPT",
       "android_package": null,
-      "ios_bundle": "com.openai.chat"
+      "ios_bundle": "com.openai.chat",
+      "family": "openai"
     },
     "anthropic": {
       "name": "Claude",
@@ -124,6 +126,18 @@
       "name": "GitHub",
       "android_package": null,
       "ios_bundle": "com.github.stormbreaker.prod"
+    },
+    "whatsapp_business": {
+      "name": "WhatsApp Business",
+      "android_package": null,
+      "ios_bundle": "net.whatsapp.WhatsAppSMB",
+      "family": "whatsapp"
+    },
+    "openai": {
+      "name": "OpenAI",
+      "android_package": null,
+      "ios_bundle": null,
+      "family": "openai"
     }
   }
 }

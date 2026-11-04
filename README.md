@@ -27,7 +27,7 @@ These come from the build brief and must not be broken.
 Python 3.10+ and the standard library only. No install step, no network, no API keys.
 
 ```bash
-make test             # 47 unit tests
+make test             # 54 unit tests
 make demo             # match data/sample_queries.jsonl, build build/report.html
 make check-licenses   # licence guard
 make eval             # precision/recall -> eval/report.md
@@ -63,6 +63,17 @@ python3 -m tracelight.cli import-privacy-report AppPrivacyReport.ndjson --apply
 `--apply` writes only first-party rows for apps with a bundle ID in `data/apps.json` (`data/device_capture_ios.csv`) and Apple-labelled ad/analytics hostnames (`data/shared_sdk_domains.csv`). Other hostnames land in a "review" list and are never applied automatically. **Keep raw exports out of git**: they contain browsing context and your app list (`.gitignore` blocks `*.ndjson`).
 
 First result, from one phone (see `eval/ios_capture_baseline.md`): 13 of 14 mapped apps detected from their own traffic; Telegram is invisible because it connects by raw IP. Precision was only about 0.5 because browser traffic and shared SDKs trigger other apps' domains. Requiring two distinct unique domains cuts wrong detections from 15 to 6 but loses ChatGPT and Claude.
+
+### Observed-usage weighting
+
+The map says which app *lists* a domain; captures say who really contacts it. `data/usage_stats.csv` (counts only, no apps or sites) records domains that **two or more different apps** contact. The matcher demotes those from "identifies an app" to "corroborates only" (`soft` evidence in the report), because in practice they are SDK endpoints (Facebook, Sentry, Adjust...). `--no-usage` turns it off.
+
+Cross-validated on the iPhone capture (usage learned from other apps, map excluding the capture; `eval/weighting_experiment.md`): wrong detections 16 to 11, precision 0.54 to 0.63, no app lost. One phone, small numbers. Not solved: a web page that embeds YouTube, Bing or OpenAI looks exactly like using that app at the DNS level, and "domain seen on many websites" could not be learned from five sites. A browsing-signature filter (`--crowd-k`) helps a little but also removes correct detections, so it is off by default.
+
+```bash
+python3 scripts/weighting_experiment.py AppPrivacyReport.ndjson > eval/weighting_experiment.md
+python3 -m tracelight.cli import-privacy-report a.ndjson b.ndjson --apply   # pass all exports; counts are recomputed
+```
 
 ## Phase 1 harness (test only; not run in CI)
 

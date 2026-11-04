@@ -186,3 +186,79 @@ def render_privacy_section(res: dict) -> str:
     for f in res["false"]:
         L.append(f"| {f['app']} | {f['cause']} | {', '.join(f['domains'])} | {', '.join(f['from'])} |")
     return "\n".join(L) + "\n"
+
+
+# ---- cross-validated weighting experiment ---------------------------------------------------
+
+def _families(db: MapDB):
+    by_bundle = {m["ios_bundle"]: k for k, m in db.apps_meta.items() if m.get("ios_bundle")}
+    fam = {k: m.get("family", k) for k, m in db.apps_meta.items()}
+    return by_bundle, fam
+
+
+def cv_privacy_report(db: MapDB, records, variants: dict, folds: int = 5, window: float = 60.0,
+                      min_confidence: float = 0.5) -> dict:
+    """Does observed-usage weighting help on traffic it has not seen?
+
+    Records are grouped by app (app traffic) or by website (web-context traffic) and the groups are split
+    into folds. For each fold the usage counts are learned from the *other* folds only, and the matcher runs
+    on the held-out fold. `variants` maps a name to UsageStats kwargs (None = no weighting).
+    Detections are judged at family level (WhatsApp ~ WhatsApp Business, ChatGPT ~ OpenAI).
+    """
+    from . import privacy_report as pr
+    from .usage import UsageStats
+    by_bundle, fam = _families(db)
+    fam_of_bundle = lambda b: fam.get(by_bundle[b], by_bundle[b]) if b in by_bundle else b
+    group = lambda r: ("ctx:" + r.context) if r.context else ("app:" + r.bundle)
+    groups = sorted({group(r) for r in records})
+    fold_of = {g: i % folds for i, g in enumerate(groups)}
+    result = {}
+    for name, kw in variants.items():
+        tp = fp = 0
+        causes: dict[str, int] = {}
+        recall_hits, recall_total, missed, wrong = 0, 0, [], []
+        for f in range(folds):
+            train = [r for r in records if fold_of[group(r)] != f]
+            test = [r for r in records if fold_of[group(r)] == f]
+            kw2 = dict(kw or {})
+            crowd = kw2.pop("crowd_k", 0)
+            usage = UsageStats.from_records(train, fam_of_bundle, **kw2) if kw2 else None
+            m = Matcher(db, window, min_confidence, 1, usage, crowd)
+            qs, src = pr.to_queries(test)
+            for _c, w, res in m.windows(qs):
+                truth = {fam_of_bundle(src[id(q)].bundle) for q in w
+                         if not src[id(q)].web and src[id(q)].bundle in by_bundle}
+                for app, r in res.items():
+                    if fam.get(app, app) in truth:
+                        tp += 1
+                        continue
+                    ev = {e["domain"] for e in r["evidence"] if e["kind"] == "unique"}
+                    srcs = [src[id(q)] for q in w if q.domain in ev]
+                    cause = ("web page / browser" if all(x.web for x in srcs) else
+                             "another mapped app" if any(x.bundle in by_bundle for x in srcs) else "unmapped app")
+                    causes[cause] = causes.get(cause, 0) + 1
+                    fp += 1
+                    wrong.append((app, cause, sorted(ev)[:2]))
+            for bundle, key in by_bundle.items():
+                own = [r for r in test if r.bundle == bundle and not r.web]
+                if not own:
+                    continue
+                recall_total += 1
+                own_q, _ = pr.to_queries(own)
+                got = {fam.get(d.key, d.key) for d in m.match(own_q)}
+                if fam.get(key, key) in got:
+                    recall_hits += 1
+                else:
+                    missed.append(key)
+        result[name] = {"tp": tp, "fp": fp, "precision": tp / (tp + fp) if tp + fp else None,
+                        "recall_hits": recall_hits, "recall_total": recall_total, "missed": sorted(missed),
+                        "causes": causes, "wrong": wrong}
+    return result
+
+
+def render_cv(res: dict, info: str = "") -> str:
+    L = ["| variant | correct | wrong | precision | recall (own traffic) | missed | wrong by cause |", "|---|---|---|---|---|---|---|"]
+    for name, r in res.items():
+        L.append(f"| {name} | {r['tp']} | {r['fp']} | {_fmt(r['precision'])} | {r['recall_hits']}/{r['recall_total']} | "
+                 f"{', '.join(r['missed']) or '-'} | {', '.join(f'{n} {c}' for c, n in r['causes'].items()) or '-'} |")
+    return "\n".join(L) + "\n"
