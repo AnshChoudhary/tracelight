@@ -15,7 +15,10 @@ errors = []
 
 for p in sorted((ROOT / "data").glob("*.csv")):
     with open(p, newline="", encoding="utf-8") as f:
-        for n, row in enumerate(csv.DictReader(f), start=2):
+        reader = csv.DictReader(f)
+        if "license" not in (reader.fieldnames or []):       # our own lists (e.g. top_us_apps.csv) carry no third-party data
+            continue
+        for n, row in enumerate(reader, start=2):
             lic, src = row.get("license", ""), row.get("source", "")
             if lic not in ALLOWED:
                 errors.append(f"{p.name}:{n}: license {lic!r} not in {sorted(ALLOWED)}")
