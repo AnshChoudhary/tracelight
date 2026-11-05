@@ -90,6 +90,41 @@ class PrivacyReport(unittest.TestCase):
         self.assertIn("browser / web view", [f["from"][0] for f in res["false"]])
 
 
+class CoOwner(unittest.TestCase):
+    """A known app seen contacting a domain the map gives to a different app: the domain becomes shared."""
+    def lookup(self):
+        db = MapDB({"platform": [], "apps": {"facebook": {"ios_bundle": "com.fb"}, "instagram": {"ios_bundle": "com.ig"},
+                                              "whatsapp": {"ios_bundle": "com.wa", "family": "wa"}, "whatsapp_business": {"ios_bundle": "com.wab", "family": "wa"}}})
+        db.add("facebook", "fbcdn.net", "t", "MIT"); db.add("whatsapp", "whatsapp.net", "t", "MIT")
+        db.sdk["tracker.example"] = ("ads", "T")
+        return db
+
+    def rows(self, recs):
+        db = self.lookup()
+        return pr.co_owner_rows(pr.load(write(recs)), {"apps": db.apps_meta}, db.lookup)
+
+    def test_other_app_contacting_a_unique_domain_becomes_a_co_owner(self):
+        self.assertEqual(self.rows([rec("com.ig", "scontent.fbcdn.net")]),
+                         [{"app": "instagram", "domain": "fbcdn.net", "source": pr.SOURCE, "license": "own"}])
+
+    def test_not_for_the_owner_the_same_family_web_traffic_trackers_or_unknown_apps(self):
+        self.assertEqual(self.rows([rec("com.fb", "x.fbcdn.net")]), [])                                    # the owner itself
+        self.assertEqual(self.rows([rec("com.wab", "g.whatsapp.net")]), [])                                # same family (WhatsApp Business)
+        self.assertEqual(self.rows([rec("com.ig", "x.fbcdn.net", context="site.com")]), [])                # a web page, not the app
+        self.assertEqual(self.rows([rec("com.ig", "x.fbcdn.net", initiatedType="NonAppInitiated")]), [])   # not initiated by the app
+        self.assertEqual(self.rows([rec("com.ig", "a.tracker.example")]), [])                              # SDK hosts are skipped already
+        self.assertEqual(self.rows([rec("com.unknown", "x.fbcdn.net")]), [])                               # app we cannot name
+
+    def test_applied_rows_make_the_domain_shared_so_it_no_longer_identifies_the_owner(self):
+        from tracelight.matcher import Matcher
+        from tests.helpers import q
+        db = self.lookup()
+        self.assertEqual([d.key for d in Matcher(db).match([q("x.fbcdn.net", 0)])], ["facebook"])          # before: Instagram traffic looks like Facebook
+        for r in self.rows([rec("com.ig", "x.fbcdn.net")]):
+            db.add(r["app"], r["domain"], "t", "own")
+        self.assertEqual(Matcher(db).match([q("x.fbcdn.net", 0)]), [])                                      # after: shared, identifies nobody alone
+
+
 class MinUnique(unittest.TestCase):
     def test_min_unique_requires_two_distinct_domains(self):
         from tracelight.matcher import Matcher

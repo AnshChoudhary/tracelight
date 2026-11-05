@@ -81,7 +81,7 @@ def registrable(host: str) -> str:
     return ".".join(p[-3:]) if len(p) >= 3 and p[-2] in {"co", "com", "org", "net"} else ".".join(p[-2:])
 
 
-def propose(records: list[Record], apps_meta: dict, is_app_domain=lambda host: False) -> dict:
+def propose(records: list[Record], apps_meta: dict, is_app_domain=lambda host: False, lookup=None) -> dict:
     """Proposed map rows from a capture. Only for apps whose bundle ID is in apps.json.
 
     first_party: non-web, app-initiated, non-tracker hostnames matching the app's first_party_hints.
@@ -109,7 +109,9 @@ def propose(records: list[Record], apps_meta: dict, is_app_domain=lambda host: F
         bucket.append({"app": key, "domain": reg if bucket is first_party else r.domain,
                        "source": SOURCE, "license": LICENSE})
     dedupe = lambda rows: [dict(t) for t in {tuple(sorted(x.items())) for x in rows}]
+    co_owner = co_owner_rows(records, apps_meta, lookup) if lookup else []
     return {"first_party": sorted(dedupe(first_party), key=lambda x: (x["app"], x["domain"])),
+            "co_owner": co_owner,
             "review": sorted(dedupe(review), key=lambda x: (x["app"], x["domain"])),
             "trackers": dict(sorted(trackers.items()))}
 
@@ -128,9 +130,10 @@ def apply(proposal: dict, data_dir: str | Path) -> tuple[int, int]:
 
     p1 = data_dir / "device_capture_ios.csv"
     rows, seen = read(p1, lambda r: (r["app"], r["domain"]))
-    for r in proposal["first_party"]:
+    for r in list(proposal["first_party"]) + list(proposal.get("co_owner", [])):
         if (r["app"], r["domain"]) not in seen:
             rows.append(r)
+            seen.add((r["app"], r["domain"]))
     rows.sort(key=lambda r: (r["app"], r["domain"]))
     with open(p1, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["app", "domain", "source", "license"])
@@ -147,6 +150,32 @@ def apply(proposal: dict, data_dir: str | Path) -> tuple[int, int]:
         w = csv.DictWriter(f, fieldnames=["domain", "category", "label", "source", "license"])
         w.writeheader(); w.writerows(sdk)
     return len(proposal["first_party"]), added
+
+
+def co_owner_rows(records: list[Record], apps_meta: dict, lookup) -> list[dict]:
+    """Observed co-ownership: a known app (bundle ID in apps_meta) is seen contacting, from inside the app, a domain the map
+    assigns uniquely to a DIFFERENT app (not the same family). Apple labels who contacted what, so this is ground truth that the
+    domain is not specific to the app that owns it in the map (Instagram on Meta's shared CDN fbcdn.net, an app embedding YouTube
+    video from googlevideo.com). The row makes the domain shared, so it can no longer identify the owner alone.
+
+    lookup(host) -> Hit-like with .kind, .owners, .matched (MapDB.lookup). SDK and tracker hosts are skipped: they are already
+    treated as non-identifying."""
+    by_bundle = {m["ios_bundle"]: k for k, m in apps_meta.get("apps", apps_meta).items() if m.get("ios_bundle")}
+    meta = apps_meta.get("apps", apps_meta)
+    fam = {k: m.get("family", k) for k, m in meta.items()}
+    pairs = set()
+    for r in records:
+        a = by_bundle.get(r.bundle)
+        if not a or r.web or not r.app_initiated or r.raw_ip or r.tracker:
+            continue
+        hit = lookup(r.domain)
+        if hit is None or hit.kind != "unique":
+            continue
+        b = hit.owners[0]
+        if b == a or fam.get(a, a) == fam.get(b, b):
+            continue
+        pairs.add((a, hit.matched))
+    return [{"app": a, "domain": d, "source": SOURCE, "license": LICENSE} for a, d in sorted(pairs)]
 
 
 def summarize(records: list[Record], apps_meta: dict) -> dict:

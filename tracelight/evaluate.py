@@ -272,6 +272,9 @@ def holdout(data_dir, train, test, window: float = 60.0, min_confidence: float =
     learn_mod.augment(trained, state)
     for r in prop["first_party"]:
         trained.add(r["app"], r["domain"], pr.SOURCE, "own")
+    # observed co-ownership (also for apps learned from the train capture): shared domains stop identifying the map's owner
+    for r in pr.co_owner_rows(train, {"apps": trained.apps_meta}, base.lookup):
+        trained.add(r["app"], r["domain"], pr.SOURCE, "own")
     for host, owner in prop["trackers"].items():
         trained.sdk[host] = ("tracker", owner)
     by_bundle, fam = _families(trained)       # includes apps learned from the train capture

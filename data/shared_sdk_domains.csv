@@ -38,3 +38,11 @@ s2s.adjust.com,tracker,AppLovin Corporation,ios-app-privacy-report,own
 wv.inner-active.mobi,tracker,Digital Turbine,ios-app-privacy-report,own
 www.googletagmanager.com,tracker,Google LLC,ios-app-privacy-report,own
 www.recaptcha.net,tracker,Google LLC,ios-app-privacy-report,own
+crashlyticsreports-pa.googleapis.com,tracker,Google LLC,ios-app-privacy-report,own
+cws.conviva.com,tracker,"Conviva, Inc.",ios-app-privacy-report,own
+eu1.clevertap-prod.com,tracker,CleverTap,ios-app-privacy-report,own
+logx.optimizely.com,tracker,"Optimizely, Inc.",ios-app-privacy-report,own
+sdk-events.inner-active.mobi,tracker,Digital Turbine,ios-app-privacy-report,own
+securepubads.g.doubleclick.net,tracker,Google LLC,ios-app-privacy-report,own
+sessions.bugsnag.com,tracker,Bugsnag Inc.,ios-app-privacy-report,own
+view.adjust.com,tracker,AppLovin Corporation,ios-app-privacy-report,own
