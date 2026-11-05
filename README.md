@@ -31,12 +31,16 @@ python3 scripts/make_ios_resources.py && brew install xcodegen
 cd ios && xcodegen generate && open Tracelight.xcodeproj    # Run on an iPhone simulator: it starts in demo mode
 ```
 
+## Blocklist and licences
+
+`data/blocklist.csv` (18,586 domains) is a licence-filtered copy of the StevenBlack/hosts unified list; sources with share-alike, non-commercial or unstated licences are left out, the rest are credited in [`docs/NOTICES.md`](docs/NOTICES.md). Refresh with `python3 scripts/ingest_blocklist.py <snapshot>`. See [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
 ## Run it
 
 Python 3.10+ and the standard library only. No install step, no network, no API keys.
 
 ```bash
-make test             # 90 unit tests
+make test             # 97 unit tests
 make demo             # match data/sample_queries.jsonl, build build/report.html
 make check-licenses   # licence guard
 make eval             # precision/recall -> eval/report.md

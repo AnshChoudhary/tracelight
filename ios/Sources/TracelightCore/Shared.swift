@@ -10,8 +10,14 @@ public enum TracelightShared {
     public static let tunnelDNSAddress: [UInt8] = [10, 255, 0, 1]
     public static let tunnelLocalAddress = "10.255.0.2"
     public static let tunnelDNSString = "10.255.0.1"
-    /// Where allowed lookups are sent. A placeholder default: choosing the upstream resolver is a privacy decision (see docs/IOS.md).
-    public static let defaultUpstream = "1.1.1.1"
+
+    /// Settings shared by the app and the tunnel extension (App Group defaults).
+    public static var defaults: UserDefaults { return UserDefaults(suiteName: appGroup) ?? .standard }
+
+    public static var resolverChoice: ResolverChoice {
+        get { return ResolverChoice(rawValue: defaults.string(forKey: "resolver") ?? "") ?? .network }
+        set { defaults.set(newValue.rawValue, forKey: "resolver") }
+    }
 
     public static func logURL() -> URL? {
         return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?.appendingPathComponent("lookups.jsonl")

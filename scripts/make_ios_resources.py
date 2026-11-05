@@ -30,7 +30,13 @@ def main() -> int:
         print("\n".join(problems))
         return 1
     mapbundle.write(bundle, out / "map-bundle.json")
-    blocklist = sorted({r[0] for r in bundle["sdk"] if r[1] in BLOCK_CATEGORIES})
+    blocklist = {r[0] for r in bundle["sdk"] if r[1] in BLOCK_CATEGORIES}
+    bl = ROOT / "data" / "blocklist.csv"
+    if bl.exists():
+        import csv
+        with open(bl, newline="", encoding="utf-8") as f:
+            blocklist |= {r["domain"] for r in csv.DictReader(f)}
+    blocklist = sorted(blocklist)
     (out / "blocklist.json").write_text(json.dumps(blocklist))
     shutil.copy(ROOT / "data" / "fixtures.json", out / "fixtures.json")
     print(f"wrote {out.relative_to(ROOT)}: map {len(bundle['rows'])} rows, blocklist {len(blocklist)} domains, fixtures")

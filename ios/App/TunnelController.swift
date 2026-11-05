@@ -37,14 +37,30 @@ final class TunnelController: ObservableObject {
                 m.protocolConfiguration = proto
                 m.localizedDescription = "Tracelight"
                 m.isEnabled = true
+                // Start again by itself after a network change (the extension stops itself so it can re-read the network's DNS).
+                m.onDemandRules = [NEOnDemandRuleConnect()]
+                m.isOnDemandEnabled = true
                 try await m.saveToPreferences()
                 try await m.loadFromPreferences()
                 try m.connection.startVPNTunnel()
             } else {
+                m.isOnDemandEnabled = false              // otherwise iOS would start it again
+                try await m.saveToPreferences()
                 m.connection.stopVPNTunnel()
             }
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+extension TunnelController {
+    /// Apply a new resolver choice: save it, and restart the tunnel if it is running so the extension re-reads it.
+    func changeResolver(_ choice: ResolverChoice) async {
+        TracelightShared.resolverChoice = choice
+        guard isOn else { return }
+        await setEnabled(false)
+        try? await Task.sleep(nanoseconds: 800_000_000)
+        await setEnabled(true)
     }
 }

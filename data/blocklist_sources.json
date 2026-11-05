@@ -1,0 +1,21 @@
+{
+  "_note": "Per-source licence decisions for the StevenBlack/hosts unified list. Licences are the ones recorded in StevenBlack/hosts data/<source>/update.json, read on 2026-11-05; re-check before each refresh. include=false sources are never copied into data/blocklist.csv. Attribution-required sources are credited in docs/NOTICES.md.",
+  "snapshot_source": "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
+  "sources": {
+    "StevenBlack":         {"license": "MIT",        "include": true,  "url": "https://github.com/StevenBlack/hosts", "holder": "Steven Black"},
+    "add.2o7Net":          {"license": "MIT",        "include": true,  "url": "https://github.com/FadeMind/hosts.extras", "holder": "FadeMind"},
+    "add.Dead":            {"license": "MIT",        "include": true,  "url": "https://github.com/FadeMind/hosts.extras", "holder": "FadeMind"},
+    "add.Risk":            {"license": "MIT",        "include": true,  "url": "https://github.com/FadeMind/hosts.extras", "holder": "FadeMind"},
+    "add.Spam":            {"license": "MIT",        "include": true,  "url": "https://github.com/FadeMind/hosts.extras", "holder": "FadeMind"},
+    "UncheckyAds":         {"license": "MIT",        "include": true,  "url": "https://github.com/FadeMind/hosts.extras", "holder": "FadeMind"},
+    "Badd-Boyz-Hosts":     {"license": "MIT",        "include": true,  "url": "https://github.com/mitchellkrogza/Badd-Boyz-Hosts", "holder": "Mitchell Krog"},
+    "hostsVN":             {"license": "MIT",        "include": true,  "url": "https://github.com/bigdargon/hostsVN", "holder": "bigdargon"},
+    "minecraft-hosts":     {"license": "CC0-1.0",    "include": true,  "url": "https://github.com/jamiemansfield/minecraft-hosts", "holder": "Jamie Mansfield"},
+    "adaway.org":          {"license": "CC BY 3.0",  "include": true,  "url": "https://adaway.org", "holder": "AdAway", "attribution_required": true},
+    "tiuxo":               {"license": "CC BY 4.0",  "include": true,  "url": "https://github.com/tiuxo/hosts", "holder": "tiuxo", "attribution_required": true},
+    "KADhosts":            {"license": "CC BY-SA 4.0", "include": false, "reason": "share-alike: would require licensing the combined list CC BY-SA", "url": "https://github.com/FiltersHeroes/KADhosts"},
+    "mvps.org":            {"license": "CC BY-NC-SA 4.0", "include": false, "reason": "non-commercial and share-alike", "url": "https://winhelp2002.mvps.org"},
+    "someonewhocares.org": {"license": "non-commercial with attribution", "include": false, "reason": "non-commercial", "url": "https://someonewhocares.org/hosts"},
+    "yoyo.org":            {"license": null, "include": false, "reason": "no licence stated in the source metadata; confirm with the maintainer before use", "url": "https://pgl.yoyo.org/adservers"}
+  }
+}

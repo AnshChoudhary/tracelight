@@ -121,6 +121,8 @@ struct SettingsSheet: View {
                     TLSwitch(isOn: Binding(get: { store.useDemo }, set: { store.setUseDemo($0) }))
                 }
             }
+            SectionLabel(title: "Where allowed lookups go")
+            ResolverPicker()
             SectionLabel(title: "How we see your apps")
             Text("**Apps you actually use.** We recognise them from the lookups your iPhone makes. iPhone doesn’t let any app list what’s installed, so we never claim to see everything.")
                 .font(.system(size: 15)).card()
@@ -395,5 +397,40 @@ struct DigestView: View {
                 }.padding(.top, 26)
             }
         }
+    }
+}
+
+/// Lets the user choose who answers the lookups we let through (the privacy trade-off, in plain words).
+struct ResolverPicker: View {
+    @EnvironmentObject var store: Store
+    @State private var choice = TracelightShared.resolverChoice
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ListCard {
+                ForEach(Array(ResolverChoice.allCases.enumerated()), id: \.element) { i, c in
+                    if i > 0 { Hairline() }
+                    Button { select(c) } label: {
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: choice == c ? "largecircle.fill.circle" : "circle").foregroundColor(choice == c ? T.ink : T.text3).font(.system(size: 20))
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(c.title).font(.system(size: 17)).foregroundColor(T.ink)
+                                Text(c.detail).font(.system(size: 13)).foregroundColor(T.text2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 0)
+                        }.rowFrame()
+                    }.buttonStyle(.plain)
+                }
+            }
+            Text("Ads and trackers are answered on your phone and never sent anywhere. This only decides who sees the lookups we allow.")
+                .font(.system(size: 12.5)).foregroundColor(T.text2).padding(.horizontal, 4)
+        }
+    }
+
+    private func select(_ c: ResolverChoice) {
+        guard c != choice else { return }
+        choice = c
+        if store.useDemo { TracelightShared.resolverChoice = c; store.toast("Saved") }
+        else { Task { await store.tunnel.changeResolver(c); store.toast("Saved. Protection restarted.") } }
     }
 }

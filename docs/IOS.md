@@ -45,13 +45,21 @@ Only the fake DNS address is routed into the tunnel (`includedRoutes`), so the e
 - **Apps can bypass it** by using their own encrypted DNS (DoH/DoT) or raw IPs. Those lookups are invisible to us. Telegram, for example, connects by raw IP.
 - **Network Extension needs a paid Apple Developer account** and the `packet-tunnel-provider` entitlement. It does not run in the simulator.
 
-## Decisions needed from you
-1. **Apple Developer account.** A paid **organization** account (and a company that can enrol: D-U-N-S number, etc.). An individual account is probably not enough for a VPN-API app. Until it exists nothing here can run on a phone.
-2. **Name and identifiers.** `app.tracelight.ios`, `app.tracelight.ios.tunnel` and `group.app.tracelight.ios` are placeholders. Renaming later is painful once the App Group and tunnel configuration are installed on test phones.
-3. **Upstream resolver.** Allowed lookups are forwarded to `1.1.1.1` over plain UDP. That is a placeholder and a **privacy decision**: whoever runs the upstream sees every hostname. Options: the network's own resolver (best for privacy, harder to read on iOS), a public resolver, or DoH/DoT to a chosen provider. "We never see your phone" stays true for us, but the user's choice must be explained.
-4. **The blocklist (blocking quality, not just licensing).** It currently holds **38 domains** from our SDK list. That is a demo, not a blocker. A real one needs a maintained list of tens of thousands of domains. Candidates carry different licences (some GPL or CC BY-SA, some permissive); the brief says nothing runs live from outside services and licences must allow redistribution. Needs a decision and a licence check. Until then do not market this as an ad blocker.
-5. **What the log may hold.** Hostnames are browsing history. Today: 24 hours, 5000 entries, on the device, with a "clear" button. Confirm this is acceptable and what the privacy policy and the 5.4 disclosure will say.
-6. **iPhone only for IPv4.** IPv6-only DNS and TCP DNS are not handled yet (they will bypass the filter or fail). Needs doing before launch.
+## Decisions
+See [`DECISIONS.md`](DECISIONS.md): Apple account (organization, decided), resolver (network DNS by default, built), blocklist (licence-filtered, built, 18,586 domains), name and identifiers (open), the packet-tunnel-versus-Apple-guidance risk (open), log retention, IPv6/TCP DNS.
+
+## First device test
+Nothing below has been run. Do these in order on a real iPhone with a paid developer account; stop at the first failure and send me the Console log.
+1. Install, turn protection on, accept the VPN prompt. Does Today show "Protected"?
+2. Browse a page and open an app. Do lookups appear in *Every lookup*?
+3. Visit a site with ads. Are ad/tracker hostnames "Stopped" and does the page still work?
+4. With "Your network's DNS": does the tunnel start on Wi-Fi? On mobile data? If it refuses, the message should say the network's DNS could not be found.
+5. Switch Wi-Fi to mobile data. Does the tunnel restart by itself and keep working? (Relies on the on-demand rule.)
+6. Switch the resolver to Cloudflare, then Quad9. Does browsing still work? (DoH to IP addresses.)
+7. Check the extension's memory in Instruments (the blocklist is ~18.6k domains held in memory).
+8. Load a page that needs a large DNS record. Does anything fail (TCP DNS is not handled)?
+9. Turn protection off. Does the phone resolve normally, and does the on-demand rule stay off?
+10. Reboot with protection on. Does it come back?
 
 ## Run it
 ```bash
