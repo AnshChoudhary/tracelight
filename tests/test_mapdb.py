@@ -66,7 +66,7 @@ class OwnershipTests(unittest.TestCase):
 
     def test_real_seed_loads(self):
         from tracelight.cli import load_db
-        db = load_db()
+        db = load_db(use_learned=False)
         self.assertGreater(len(db.rows), 9000)
         # platform giants never identify an app
         self.assertEqual(db.owners("apple.com"), ())

@@ -106,9 +106,10 @@ def cmd_import_pr(a) -> int:
     db = load_db()
     records = [r for path in a.export for r in privacy_report.load(path)]
     res = privacy_report.propose(records, meta,
-                                 lambda h: (db.lookup(h) is not None and db.lookup(h).kind in ("unique", "shared")))
+                                 lambda h: (db.lookup(h) is not None and db.lookup(h).kind in ("unique", "shared")), db.lookup)
     Path(a.out).write_text(json.dumps(res, indent=1))
-    print(f"first-party rows: {len(res['first_party'])}, to review: {len(res['review'])}, tracker hostnames: {len(res['trackers'])}")
+    print(f"first-party rows: {len(res['first_party'])}, observed co-owners: {len(res['co_owner'])}, to review: {len(res['review'])}, "
+          f"tracker hostnames: {len(res['trackers'])}")
     print("wrote", a.out)
     if not a.apply:
         print("proposal only; re-run with --apply to write data/device_capture_ios.csv and extend the SDK list")

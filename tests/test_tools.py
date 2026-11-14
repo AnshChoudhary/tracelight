@@ -44,7 +44,7 @@ class Profile(unittest.TestCase):
 
 class EvalAndReport(unittest.TestCase):
     def test_eval_meets_target_and_is_deterministic(self):
-        db = load_db()
+        db = load_db(use_learned=False)
         m = Matcher(db)
         qs, ss, info = synth.generate(db, 200, 1)
         r = evaluate.score_sessions(m, qs, ss)
@@ -57,7 +57,7 @@ class EvalAndReport(unittest.TestCase):
                 self.assertEqual(fp, 0, kind)
 
     def test_report_page_builds_without_network(self):
-        db = load_db()
+        db = load_db(use_learned=False)
         det = Matcher(db).match(load_queries(ROOT / "data" / "sample_queries.jsonl"))
         fixtures = json.loads((ROOT / "data" / "fixtures.json").read_text())
         data = report.build_data(det, fixtures)

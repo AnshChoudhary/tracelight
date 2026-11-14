@@ -69,7 +69,16 @@ def generate(db: MapDB, n_sessions: int = 600, seed: int = 7, client: str = "192
             truth = {a, b}
             hosts = app_domains(a) + app_domains(b) + noise(rng.randint(1, 3))
         elif kind == "decoy_shared" and shared_pool:
-            hosts = [_host(rng, rng.choice(shared_pool)) for _ in range(rng.randint(2, 4))] + noise(2)
+            def shared_host() -> str | None:
+                # a prefixed host can match a more specific, uniquely owned map entry (www.facebook.com): only emit hosts
+                # that really resolve as shared
+                d = rng.choice(shared_pool)
+                for cand in [_host(rng, d) for _ in range(4)] + [d]:
+                    h = db.lookup(cand)
+                    if h is not None and h.kind == "shared":
+                        return cand
+                return None
+            hosts = [h for h in (shared_host() for _ in range(rng.randint(2, 4))) if h] + noise(2)
         elif kind == "decoy_lookalike" and lookalikes:
             hosts = [_host(rng, rng.choice(lookalikes)) for _ in range(rng.randint(1, 3))] + noise(1)
         elif kind == "decoy_platform" and platform:

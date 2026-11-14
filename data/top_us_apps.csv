@@ -1,0 +1,51 @@
+id,name,developer,category,policy_url,policy_group
+youtube,YouTube,Google,Video,https://policies.google.com/privacy,google
+google-maps,Google Maps,Google,Maps,https://policies.google.com/privacy,google
+gmail,Gmail,Google,Email,https://policies.google.com/privacy,google
+chrome,Google Chrome,Google,Browser,https://www.google.com/chrome/privacy/,chrome
+google-photos,Google Photos,Google,Photos,https://policies.google.com/privacy,google
+amazon,Amazon Shopping,Amazon,Shopping,https://www.amazon.com/gp/help/customer/display.html?nodeId=GX7NJQ4ZB8MHFRNJ,amazon
+prime-video,Prime Video,Amazon,Video,https://www.amazon.com/gp/help/customer/display.html?nodeId=GX7NJQ4ZB8MHFRNJ,amazon
+facebook,Facebook,Meta,Social,https://www.facebook.com/privacy/policy/,meta
+instagram,Instagram,Meta,Social,https://privacycenter.instagram.com/policy,meta-instagram
+threads,Threads,Meta,Social,https://help.instagram.com/515230437301944,meta-instagram
+messenger,Messenger,Meta,Messaging,https://www.facebook.com/privacy/policy/,meta
+whatsapp,WhatsApp,Meta,Messaging,https://www.whatsapp.com/legal/privacy-policy,whatsapp
+tiktok,TikTok,TikTok,Social,https://www.tiktok.com/legal/page/us/privacy-policy/en,tiktok
+snapchat,Snapchat,Snap,Social,https://values.snap.com/privacy/privacy-policy,snap
+x,X (Twitter),X Corp,Social,https://x.com/en/privacy,x
+reddit,Reddit,Reddit,Social,https://www.reddit.com/policies/privacy-policy,reddit
+pinterest,Pinterest,Pinterest,Social,https://policy.pinterest.com/en/privacy-policy,pinterest
+linkedin,LinkedIn,Microsoft,Social,https://www.linkedin.com/legal/privacy-policy,linkedin
+discord,Discord,Discord,Messaging,https://discord.com/privacy,discord
+telegram,Telegram,Telegram,Messaging,https://telegram.org/privacy,telegram
+netflix,Netflix,Netflix,Video,https://help.netflix.com/legal/privacy,netflix
+spotify,Spotify,Spotify,Music,https://www.spotify.com/us/legal/privacy-policy/,spotify
+disney-plus,Disney+,Disney,Video,https://privacy.thewaltdisneycompany.com/en/current-privacy-policy/,disney
+hulu,Hulu,Disney,Video,https://privacy.thewaltdisneycompany.com/en/current-privacy-policy/,disney
+max,Max,Warner Bros. Discovery,Video,https://www.wbd.com/privacy-policy/,wbd
+twitch,Twitch,Amazon,Video,https://www.twitch.tv/p/en/legal/privacy-notice/,twitch
+peacock,Peacock,NBCUniversal,Video,https://www.nbcuniversal.com/privacy,nbcu
+temu,Temu,PDD Holdings,Shopping,https://www.temu.com/privacy-and-cookie-policy.html,temu
+shein,Shein,Shein,Shopping,https://us.shein.com/privacy-and-cookie-policy-a-398.html,shein
+walmart,Walmart,Walmart,Shopping,https://www.walmart.com/help/article/walmart-privacy-notice/,walmart
+target,Target,Target,Shopping,https://www.target.com/c/target-privacy-policy/-/N-4sr7p,target
+ebay,eBay,eBay,Shopping,https://www.ebay.com/help/policies/member-behavior-policies/user-privacy-notice-privacy-policy?id=4260,ebay
+etsy,Etsy,Etsy,Shopping,https://www.etsy.com/legal/privacy,etsy
+instacart,Instacart,Instacart,Shopping,https://www.instacart.com/privacy,instacart
+doordash,DoorDash,DoorDash,Food,https://help.doordash.com/legal/document?type=cx-privacy-policy,doordash
+uber,Uber,Uber,Transport,https://www.uber.com/legal/en/document/?name=privacy-notice&country=united-states&lang=en,uber
+lyft,Lyft,Lyft,Transport,https://www.lyft.com/privacy,lyft
+starbucks,Starbucks,Starbucks,Food,https://www.starbucks.com/terms/privacy-statement/,starbucks
+mcdonalds,McDonald's,McDonald's,Food,https://www.mcdonalds.com/us/en-us/about-us/privacy.html,mcdonalds
+venmo,Venmo,PayPal,Finance,https://venmo.com/legal/us-privacy-policy/,venmo
+paypal,PayPal,PayPal,Finance,https://www.paypal.com/us/legalhub/paypal/privacy-full,paypal
+cash-app,Cash App,Block,Finance,https://cash.app/legal/us/en-us/privacy,cashapp
+chase,Chase,JPMorgan Chase,Finance,https://www.chase.com/digital/resources/privacy-security/privacy/online-privacy-policy,chase
+bank-of-america,Bank of America,Bank of America,Finance,https://www.bankofamerica.com/security-center/online-privacy-notice/,bofa
+robinhood,Robinhood,Robinhood,Finance,https://robinhood.com/us/en/about/privacy/,robinhood
+zoom,Zoom,Zoom,Productivity,https://explore.zoom.us/en/privacy/,zoom
+outlook,Microsoft Outlook,Microsoft,Email,https://privacy.microsoft.com/en-us/privacystatement,microsoft
+duolingo,Duolingo,Duolingo,Education,https://www.duolingo.com/privacy,duolingo
+chatgpt,ChatGPT,OpenAI,AI,https://openai.com/policies/privacy-policy/,openai
+tinder,Tinder,Match Group,Dating,https://policies.tinder.com/privacy/intl/en,tinder

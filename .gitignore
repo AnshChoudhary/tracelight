@@ -14,3 +14,4 @@ ios/App/Resources/
 ios/*.xcodeproj
 ios/.build/
 ios/.swiftpm/
+policies_cache/

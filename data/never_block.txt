@@ -1,0 +1,42 @@
+# Domains that must never be blocked as a WHOLE (an entry equal to one of these is dropped from the blocklist).
+# Subdomains such as iadsdk.apple.com or adservice.google.com are not listed here and stay blockable.
+# These are core platform services: blocking them breaks sign-in, updates, push, payments or the app store.
+apple.com
+icloud.com
+apple-dns.net
+mzstatic.com
+google.com
+googleapis.com
+gstatic.com
+googleusercontent.com
+gvt1.com
+gvt2.com
+googlevideo.com
+youtube.com
+microsoft.com
+live.com
+windows.com
+windowsupdate.com
+office.com
+office365.com
+microsoftonline.com
+msftconnecttest.com
+amazonaws.com
+cloudfront.net
+akamaihd.net
+akamaized.net
+cloudflare.com
+fastly.net
+github.com
+githubusercontent.com
+whatsapp.com
+whatsapp.net
+facebook.com
+fbcdn.net
+instagram.com
+twitter.com
+x.com
+telegram.org
+zoom.us
+paypal.com
+stripe.com
